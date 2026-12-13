@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PATS — Parent Control Dashboard</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0b1120; color: #f8fafc; height: 100vh; overflow: hidden; }
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    #authView {
+      height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+      background: radial-gradient(circle at top, #1e293b 0%, #0b1120 70%);
+    }
+    .auth-card {
+      width: 100%; max-width: 390px; background: #111827; border: 1px solid #1f2937;
+      border-radius: 16px; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .auth-card h1 { font-size: 24px; margin-bottom: 6px; }
+    .auth-card p { color: #94a3b8; font-size: 14px; margin-bottom: 20px; }
+    .input {
+      width: 100%; padding: 12px 14px; margin-bottom: 12px; border-radius: 10px;
+      border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 14px;
+    }
+    .btn {
+      padding: 10px 16px; border: none; border-radius: 10px; font-weight: 600;
+      cursor: pointer; font-size: 14px; transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-green { background: #10b981; color: #fff; }
+    .btn-red { background: #ef4444; color: #fff; }
+    .btn-dark { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
+    .auth-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .auth-actions .btn { flex: 1; }
+    #authError { color: #f87171; font-size: 13px; margin-top: 12px; min-height: 18px; }
+
+    /* Dashboard Layout */
+    #dashView { height: 100vh; display: flex; flex-direction: column; position: relative; }
+    header {
+      height: 60px; background: #0f172a; border-bottom: 1px solid #1e293b;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 18px; gap: 12px; z-index: 1000;
+    }
+    .brand { font-weight: 800; font-size: 18px; letter-spacing: 0.5px; color: #38bdf8; }
+    .device-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    select {
+      background: #1e293b; color: #f8fafc; border: 1px solid #334155;
+      padding: 8px 12px; border-radius: 10px; font-size: 14px; min-width: 190px;
+    }
+    .badge {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      background: #1e293b; border: 1px solid #334155; color: #cbd5e1;
+    }
+    .badge.online { border-color: #10b981; color: #34d399; }
+    .badge.offline { border-color: #ef4444; color: #f87171; }
+
+    /* Fullscreen Clean Map */
+    #map { flex: 1; width: 100%; z-index: 1; }
+
+    /* Floating Bottom Dock */
+    .dock {
+      position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 8px; padding: 10px; border-radius: 14px;
+      background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(10px);
+      border: 1px solid #334155; z-index: 1000; flex-wrap: wrap; justify-content: center;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+      display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px;
+    }
+    .modal {
+      background: #111827; border: 1px solid #334155; border-radius: 16px;
+      padding: 24px; width: 100%; max-width: 420px; text-align: center;
+    }
+    .code-box {
+      font-size: 38px; font-weight: 800; letter-spacing: 8px; color: #38bdf8;
+      background: #0f172a; border: 1px dashed #3b82f6; border-radius: 12px;
+      padding: 16px; margin: 18px 0;
+    }
+
+    /* Live Stream Overlay */
+    .stream-modal {
+      background: #0f172a; border: 1px solid #334155; border-radius: 16px;
+      width: 100%; max-width: 460px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .stream-header {
+      padding: 12px 16px; background: #1e293b; display: flex;
+      justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600;
+    }
+    video {
+      width: 100%; max-height: 70vh; background: #000; object-fit: contain;
+    }
+    .stream-controls {
+      padding: 12px; display: flex; gap: 8px; justify-content: center; background: #111827;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login / Register Screen -->
+  <section id="authView">
+    <div class="auth-card">
+      <h1>PATS Dashboard</h1>
+      <p>Sign in to monitor and manage your paired devices.</p>
+      <input id="emailInput" class="input" type="email" placeholder="Email address" />
+      <input id="passwordInput" class="input" type="password" placeholder="Password (min 6 chars)" />
+      <div class="auth-actions">
+        <button id="btnLogin" class="btn btn-primary">Login</button>
+        <button id="btnSignup" class="btn btn-dark">Create Account</button>
+      </div>
+      <div id="authError"></div>
+    </div>
+  </section>
+
+  <!-- Main Dashboard -->
+  <section id="dashView" class="hidden">
+    <header>
+      <div class="brand">PATS</div>
+      <div class="device-bar">
+        <select id="deviceSelect">
+          <option value="">No devices paired yet</option>
+        </select>
+        <span id="statusBadge" class="badge">Offline</span>
+        <span id="batteryBadge" class="badge">Battery: --%</span>
+        <button id="btnOpenPair" class="btn btn-primary">+ Pair Device</button>
+        <button id="btnLogout" class="btn btn-dark">Logout</button>
+      </div>
+    </header>
+
+    <div id="map"></div>
+
+    <div class="dock">
+      <button id="btnCenter" class="btn btn-dark">Locate</button>
+      <button id="btnBackCam" class="btn btn-primary">Back Camera</button>
+      <button id="btnFrontCam" class="btn btn-primary">Front Camera</button>
+      <button id="btnScreen" class="btn btn-green">Screen Share</button>
+      <button id="btnStop" class="btn btn-red">Stop Stream</button>
+    </div>
+  </section>
+
+  <!-- 6-Digit Pairing Code Modal -->
+  <div id="pairModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2>Pair a Device</h2>
+      <p style="color:#94a3b8; font-size:14px; margin-top:6px;">
+        Enter this 6-digit code in the <strong>PATS Companion</strong> app on the phone.
+      </p>
+      <div id="pairCodeText" class="code-box">------</div>
+      <button id="btnClosePair" class="btn btn-dark" style="width:100%;">Close</button>
+    </div>
+  </div>
+
+  <!-- Live WebRTC Stream Modal -->
+  <div id="streamModal" class="modal-backdrop hidden">
+    <div class="stream-modal">
+      <div class="stream-header">
+        <span id="streamTitle">Connecting...</span>
+        <span id="streamState" style="color:#38bdf8; font-size:12px;">Signaling</span>
+      </div>
+      <video id="remoteVideo" autoplay playsinline></video>
+      <div class="stream-controls">
+        <button id="btnMute" class="btn btn-dark">Unmute</button>
+        <button id="btnSnap" class="btn btn-primary">Snapshot</button>
+        <button id="btnCloseStream" class="btn btn-red">Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import {
+      getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+      createUserWithEmailAndPassword, signOut
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, setDoc, deleteDoc, addDoc,
+      query, where, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    // === PASTE YOUR FIREBASE WEB CONFIG HERE ===
+    const firebaseConfig = {
+      apiKey: "PASTE_API_KEY",
+      authDomain: "pats-3a588.firebaseapp.com",
+      projectId: "pats-3a588",
+      storageBucket: "PASTE_STORAGE_BUCKET",
+      messagingSenderId: "PASTE_SENDER_ID",
+      appId: "PASTE_APP_ID"
+    };
+    // ===========================================
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // State
+    let currentUser = null;
+    let devicesMap = new Map();
+    let selectedDeviceId = "";
+    let devicesUnsub = null;
+
+    // Map
+    let map, marker, accuracyCircle, trailLine;
+    let trailCoords = [];
+
+    // WebRTC
+    let pc = null;
+    let sessionUnsub = null;
+    let iceUnsub = null;
+    let activeSessionId = null;
+
+    // UI refs
+    const authView = document.getElementById("authView");
+    const dashView = document.getElementById("dashView");
+    const authError = document.getElementById("authError");
+    const deviceSelect = document.getElementById("deviceSelect");
+    const statusBadge = document.getElementById("statusBadge");
+    const batteryBadge = document.getElementById("batteryBadge");
+    const pairModal = document.getElementById("pairModal");
+    const pairCodeText = document.getElementById("pairCodeText");
+    const streamModal = document.getElementById("streamModal");
+    const streamTitle = document.getElementById("streamTitle");
+    const streamState = document.getElementById("streamState");
+    const remoteVideo = document.getElementById("remoteVideo");
+    const btnMute = document.getElementById("btnMute");
+
+    // Auth Actions
+    document.getElementById("btnLogin").onclick = async () => {
+      authError.textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+      } catch (e) { authError.textContent = e.message; }
+    };
+
+    document.getElementById("btnSignup").onclick = async () => {
+      authError.textContent = "";
+      try {
+        await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+      } catch (e) { authError.textContent = e.message; }
+    };
+
+    document.getElementById("btnLogout").onclick = () => signOut(auth);
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        authView.classList.add("hidden");
+        dashView.classList.remove("hidden");
+        initMap();
+        listenDevices(user.uid);
+      } else {
+        stopStream(false);
+        if (devicesUnsub) devicesUnsub();
+        dashView.classList.add("hidden");
+        authView.classList.remove("hidden");
+      }
+    });
+
+    // Clean Leaflet Map
+    function initMap() {
+      if (map) { map.invalidateSize(); return; }
+      map = L.map("map", { zoomControl: false }).setView([22.3072, 73.1812], 5);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "© OpenStreetMap"
+      }).addTo(map);
+      trailLine = L.polyline([], { color: "#38bdf8", weight: 3, opacity: 0.8 }).addTo(map);
+    }
+
+    // Listen to Paired Devices
+    function listenDevices(parentUid) {
+      if (devicesUnsub) devicesUnsub();
+      const q = query(collection(db, "devices"), where("parentUid", "==", parentUid));
+      devicesUnsub = onSnapshot(q, (snap) => {
+        devicesMap.clear();
+        snap.forEach((d) => devicesMap.set(d.id, { id: d.id, ...d.data() }));
+
+        const prevId = selectedDeviceId;
+        deviceSelect.innerHTML = "";
+        if (devicesMap.size === 0) {
+          deviceSelect.innerHTML = '<option value="">No devices paired yet</option>';
+          selectedDeviceId = "";
+          updateDeviceUI();
+          return;
+        }
+
+        devicesMap.forEach((dev, id) => {
+          const opt = document.createElement("option");
+          opt.value = id;
+          opt.textContent = dev.deviceName || id;
+          deviceSelect.appendChild(opt);
+        });
+
+        selectedDeviceId = devicesMap.has(prevId) ? prevId : devicesMap.keys().next().value;
+        deviceSelect.value = selectedDeviceId;
+        updateDeviceUI();
+      });
+    }
+
+    deviceSelect.onchange = () => {
+      selectedDeviceId = deviceSelect.value;
+      trailCoords = [];
+      if (trailLine) trailLine.setLatLngs([]);
+      updateDeviceUI(true);
+    };
+
+    function updateDeviceUI(forcePan = false) {
+      const dev = devicesMap.get(selectedDeviceId);
+      if (!dev) {
+        statusBadge.textContent = "Offline";
+        statusBadge.className = "badge offline";
+        batteryBadge.textContent = "Battery: --%";
+        return;
+      }
+
+      const isRecent = dev.lastSeen && (Date.now() - dev.lastSeen < 60000);
+      const online = Boolean(dev.online && isRecent);
+      statusBadge.textContent = online ? "Online" : "Idle / Offline";
+      statusBadge.className = `badge ${online ? "online" : "offline"}`;
+      batteryBadge.textContent = `Battery: ${dev.battery ?? "--"}%`;
+
+      if (dev.location?.lat && dev.location?.lng && map) {
+        const pos = [dev.location.lat, dev.location.lng];
+        if (!marker) {
+          marker = L.marker(pos).addTo(map);
+          map.setView(pos, 16);
+        } else {
+          marker.setLatLng(pos);
+          if (forcePan) map.setView(pos, 16);
+        }
+
+        if (accuracyCircle) map.removeLayer(accuracyCircle);
+        accuracyCircle = L.circle(pos, {
+          radius: dev.location.accuracy || 15,
+          color: "#38bdf8",
+          fillOpacity: 0.15,
+          weight: 1
+        }).addTo(map);
+
+        const last = trailCoords[trailCoords.length - 1];
+        if (!last || last[0] !== pos[0] || last[1] !== pos[1]) {
+          trailCoords.push(pos);
+          if (trailCoords.length > 50) trailCoords.shift();
+          trailLine.setLatLngs(trailCoords);
+        }
+      }
+    }
+
+    document.getElementById("btnCenter").onclick = () => {
+      const dev = devicesMap.get(selectedDeviceId);
+      if (dev?.location?.lat) map.setView([dev.location.lat, dev.location.lng], 17);
+      else alert("Waiting for GPS location from the phone.");
+    };
+
+    // 6-Digit Pairing Generator
+    document.getElementById("btnOpenPair").onclick = async () => {
+      if (!currentUser) return;
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      await setDoc(doc(db, "pairingCodes", code), {
+        parentUid: currentUser.uid,
+        createdAt: Date.now()
+      });
+      pairCodeText.textContent = code;
+      pairModal.classList.remove("hidden");
+    };
+    document.getElementById("btnClosePair").onclick = () => pairModal.classList.add("hidden");
+
+    // WebRTC Viewer
+    async function requestStream(type, facing = "back") {
+      if (!selectedDeviceId) return alert("Pair and select a device first.");
+      await stopStream(false);
+
+      streamTitle.textContent = type === "START_SCREEN"
+        ? "Live Screen Share"
+        : `Live Camera (${facing})`;
+      streamState.textContent = "Requesting device...";
+      streamModal.classList.remove("hidden");
+
+      const sessionRef = doc(db, "devices", selectedDeviceId, "webrtc", "session");
+      await deleteDoc(sessionRef).catch(() => {});
+
+      // Send command to Android MonitorService
+      await setDoc(doc(db, "devices", selectedDeviceId, "control", "command"), {
+        type,
+        facing,
+        timestamp: Date.now()
+      });
+
+      // Wait for Android WebRTC Offer
+      sessionUnsub = onSnapshot(sessionRef, async (snap) => {
+        const data = snap.data();
+        if (!data?.offer || !data.sessionId || data.sessionId === activeSessionId) return;
+        activeSessionId = data.sessionId;
+        streamState.textContent = "Connecting P2P...";
+
+        pc = new RTCPeerConnection({
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" }
+          ]
+        });
+
+        pc.ontrack = (event) => {
+          remoteVideo.srcObject = event.streams[0];
+          remoteVideo.muted = true;
+          btnMute.textContent = "Unmute";
+          remoteVideo.play().catch(() => {});
+          streamState.textContent = "Live";
+        };
+
+        pc.oniceconnectionstatechange = () => {
+          if (pc) streamState.textContent = pc.iceConnectionState;
+        };
+
+        pc.onicecandidate = (event) => {
+          if (event.candidate) {
+            addDoc(collection(sessionRef, "parentCandidates"), {
+              sessionId: activeSessionId,
+              sdpMid: event.candidate.sdpMid,
+              sdpMLineIndex: event.candidate.sdpMLineIndex,
+              candidate: event.candidate.candidate
+            });
+          }
+        };
+
+        await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await setDoc(sessionRef, {
+          answer: { type: answer.type, sdp: answer.sdp }
+        }, { merge: true });
+
+        // Listen for Android ICE candidates
+        const iceQuery = query(
+          collection(sessionRef, "childCandidates"),
+          where("sessionId", "==", activeSessionId)
+        );
+        iceUnsub = onSnapshot(iceQuery, (iceSnap) => {
+          iceSnap.docChanges().forEach((change) => {
+            if (change.type === "added" && pc) {
+              const c = change.doc.data();
+              pc.addIceCandidate(new RTCIceCandidate({
+                sdpMid: c.sdpMid,
+                sdpMLineIndex: c.sdpMLineIndex,
+                candidate: c.candidate
+              })).catch(() => {});
+            }
+          });
+        });
+      });
+    }
+
+    async function stopStream(notifyPhone = true) {
+      if (sessionUnsub) { sessionUnsub(); sessionUnsub = null; }
+      if (iceUnsub) { iceUnsub(); iceUnsub = null; }
+      if (pc) { pc.close(); pc = null; }
+      activeSessionId = null;
+      remoteVideo.srcObject = null;
+      streamModal.classList.add("hidden");
+
+      if (notifyPhone && selectedDeviceId) {
+        await setDoc(doc(db, "devices", selectedDeviceId, "control", "command"), {
+          type: "STOP_STREAM",
+          timestamp: Date.now()
+        }).catch(() => {});
+      }
+    }
+
+    document.getElementById("btnBackCam").onclick = () => requestStream("START_CAMERA", "back");
+    document.getElementById("btnFrontCam").onclick = () => requestStream("START_CAMERA", "front");
+    document.getElementById("btnScreen").onclick = () => requestStream("START_SCREEN");
+    document.getElementById("btnStop").onclick = () => stopStream(true);
+    document.getElementById("btnCloseStream").onclick = () => stopStream(true);
+
+    btnMute.onclick = () => {
+      remoteVideo.muted = !remoteVideo.muted;
+      btnMute.textContent = remoteVideo.muted ? "Unmute" : "Mute";
+    };
+
+    document.getElementById("btnSnap").onclick = () => {
+      if (!remoteVideo.videoWidth) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = remoteVideo.videoWidth;
+      canvas.height = remoteVideo.videoHeight;
+      canvas.getContext("2d").drawImage(remoteVideo, 0, 0);
+      const link = document.createElement("a");
+      link.download = `pats-snap-${Date.now()}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    };
+  </script>
+</body>
+</html>
