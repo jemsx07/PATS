@@ -33,6 +33,7 @@
       cursor: pointer; font-size: 14px; transition: opacity 0.15s;
     }
     .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary { background: #3b82f6; color: #fff; }
     .btn-green { background: #10b981; color: #fff; }
     .btn-red { background: #ef4444; color: #fff; }
@@ -115,10 +116,10 @@
       <input id="emailInput" class="input" type="email" placeholder="Email address" />
       <input id="passwordInput" class="input" type="password" placeholder="Password (min 6 chars)" />
       <div class="auth-actions">
-        <button id="btnLogin" class="btn btn-primary">Login</button>
-        <button id="btnSignup" class="btn btn-dark">Create Account</button>
+        <button id="btnLogin" class="btn btn-primary" disabled>Login</button>
+        <button id="btnSignup" class="btn btn-dark" disabled>Create Account</button>
       </div>
-      <div id="authError"></div>
+      <div id="authError">Connecting to PATS server...</div>
     </div>
   </section>
 
@@ -187,16 +188,41 @@
       query, where, onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-    // === PASTE YOUR FIREBASE WEB CONFIG HERE ===
-    const firebaseConfig = {
-      apiKey: "PASTE_API_KEY",
-      authDomain: "pats-3a588.firebaseapp.com",
-      projectId: "pats-3a588",
-      storageBucket: "PASTE_STORAGE_BUCKET",
-      messagingSenderId: "PASTE_SENDER_ID",
-      appId: "PASTE_APP_ID"
-    };
-    // ===========================================
+    const BACKEND_URL = "https://pats-m1at.onrender.com";
+
+    // UI refs
+    const authView = document.getElementById("authView");
+    const dashView = document.getElementById("dashView");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const btnLogin = document.getElementById("btnLogin");
+    const btnSignup = document.getElementById("btnSignup");
+    const authError = document.getElementById("authError");
+    const deviceSelect = document.getElementById("deviceSelect");
+    const statusBadge = document.getElementById("statusBadge");
+    const batteryBadge = document.getElementById("batteryBadge");
+    const pairModal = document.getElementById("pairModal");
+    const pairCodeText = document.getElementById("pairCodeText");
+    const streamModal = document.getElementById("streamModal");
+    const streamTitle = document.getElementById("streamTitle");
+    const streamState = document.getElementById("streamState");
+    const remoteVideo = document.getElementById("remoteVideo");
+    const btnMute = document.getElementById("btnMute");
+
+    // Fetch Firebase config from Render backend
+    let firebaseConfig;
+    try {
+      const configRes = await fetch(`${BACKEND_URL}/api/config`);
+      if (!configRes.ok) throw new Error(`HTTP ${configRes.status}`);
+      firebaseConfig = await configRes.json();
+      if (!firebaseConfig.apiKey) throw new Error("Missing Firebase config on Render");
+      authError.textContent = "";
+      btnLogin.disabled = false;
+      btnSignup.disabled = false;
+    } catch (err) {
+      authError.textContent = `Backend connection failed: ${err.message}`;
+      throw err;
+    }
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -218,30 +244,15 @@
     let iceUnsub = null;
     let activeSessionId = null;
 
-    // UI refs
-    const authView = document.getElementById("authView");
-    const dashView = document.getElementById("dashView");
-    const authError = document.getElementById("authError");
-    const deviceSelect = document.getElementById("deviceSelect");
-    const statusBadge = document.getElementById("statusBadge");
-    const batteryBadge = document.getElementById("batteryBadge");
-    const pairModal = document.getElementById("pairModal");
-    const pairCodeText = document.getElementById("pairCodeText");
-    const streamModal = document.getElementById("streamModal");
-    const streamTitle = document.getElementById("streamTitle");
-    const streamState = document.getElementById("streamState");
-    const remoteVideo = document.getElementById("remoteVideo");
-    const btnMute = document.getElementById("btnMute");
-
     // Auth Actions
-    document.getElementById("btnLogin").onclick = async () => {
+    btnLogin.onclick = async () => {
       authError.textContent = "";
       try {
         await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
       } catch (e) { authError.textContent = e.message; }
     };
 
-    document.getElementById("btnSignup").onclick = async () => {
+    btnSignup.onclick = async () => {
       authError.textContent = "";
       try {
         await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
@@ -388,14 +399,12 @@
       const sessionRef = doc(db, "devices", selectedDeviceId, "webrtc", "session");
       await deleteDoc(sessionRef).catch(() => {});
 
-      // Send command to Android MonitorService
       await setDoc(doc(db, "devices", selectedDeviceId, "control", "command"), {
         type,
         facing,
         timestamp: Date.now()
       });
 
-      // Wait for Android WebRTC Offer
       sessionUnsub = onSnapshot(sessionRef, async (snap) => {
         const data = snap.data();
         if (!data?.offer || !data.sessionId || data.sessionId === activeSessionId) return;
@@ -439,7 +448,6 @@
           answer: { type: answer.type, sdp: answer.sdp }
         }, { merge: true });
 
-        // Listen for Android ICE candidates
         const iceQuery = query(
           collection(sessionRef, "childCandidates"),
           where("sessionId", "==", activeSessionId)
