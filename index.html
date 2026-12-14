@@ -2,122 +2,251 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PATS — Parent Control Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PATS — Command & Parental Dashboard</title>
 
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #0b1120; color: #f8fafc; height: 100vh; overflow: hidden; }
-    .hidden { display: none !important; }
+    :root {
+      --bg: #070b14;
+      --glass: rgba(15, 23, 42, 0.84);
+      --glass-strong: rgba(11, 17, 32, 0.94);
+      --border: rgba(148, 163, 184, 0.16);
+      --cyan: #22d3ee;
+      --cyan-glow: rgba(34, 211, 238, 0.35);
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
 
-    /* Auth Screen */
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100dvh; overflow: hidden; }
+    .hidden { display: none !important; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Auth View */
     #authView {
-      height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
-      background: radial-gradient(circle at top, #1e293b 0%, #0b1120 70%);
+      height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.12), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.14), transparent 45%),
+        #070b14;
     }
     .auth-card {
-      width: 100%; max-width: 390px; background: #111827; border: 1px solid #1f2937;
-      border-radius: 16px; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+      width: 100%; max-width: 400px; background: var(--glass-strong);
+      border: 1px solid var(--border); border-radius: 22px; padding: 32px;
+      backdrop-filter: blur(18px); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
-    .auth-card h1 { font-size: 24px; margin-bottom: 6px; }
-    .auth-card p { color: #94a3b8; font-size: 14px; margin-bottom: 20px; }
+    .auth-badge {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 1.4px;
+      color: var(--cyan); background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.25);
+      padding: 6px 12px; border-radius: 999px; margin-bottom: 16px;
+    }
+    .auth-card h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 6px; }
+    .auth-card p { color: var(--muted); font-size: 14px; margin-bottom: 22px; }
     .input {
-      width: 100%; padding: 12px 14px; margin-bottom: 12px; border-radius: 10px;
-      border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 14px;
+      width: 100%; padding: 13px 15px; margin-bottom: 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.9); color: var(--text);
+      font-size: 14px; outline: none; transition: border-color 0.15s;
     }
+    .input:focus { border-color: var(--cyan); }
     .btn {
-      padding: 10px 16px; border: none; border-radius: 10px; font-weight: 600;
-      cursor: pointer; font-size: 14px; transition: opacity 0.15s;
+      padding: 11px 16px; border: none; border-radius: 12px; font-weight: 700;
+      cursor: pointer; font-size: 13px; transition: all 0.15s; display: inline-flex;
+      align-items: center; justify-content: center; gap: 7px; white-space: nowrap;
     }
-    .btn:hover { opacity: 0.9; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: #3b82f6; color: #fff; }
-    .btn-green { background: #10b981; color: #fff; }
-    .btn-red { background: #ef4444; color: #fff; }
-    .btn-dark { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
-    .auth-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-cyan { background: var(--cyan); color: #04131c; box-shadow: 0 0 20px var(--cyan-glow); }
+    .btn-glass { background: rgba(30, 41, 59, 0.85); color: var(--text); border: 1px solid var(--border); }
+    .btn-glass:hover { border-color: rgba(34, 211, 238, 0.45); }
+    .btn-green { background: var(--green); color: #031f16; }
+    .btn-red { background: var(--red); color: #fff; }
+    .auth-actions { display: flex; gap: 10px; margin-top: 8px; }
     .auth-actions .btn { flex: 1; }
-    #authError { color: #f87171; font-size: 13px; margin-top: 12px; min-height: 18px; }
+    #authError { color: #f87171; font-size: 13px; margin-top: 14px; min-height: 18px; }
 
-    /* Dashboard Layout */
-    #dashView { height: 100vh; display: flex; flex-direction: column; position: relative; }
-    header {
-      height: 60px; background: #0f172a; border-bottom: 1px solid #1e293b;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 18px; gap: 12px; z-index: 1000;
-    }
-    .brand { font-weight: 800; font-size: 18px; letter-spacing: 0.5px; color: #38bdf8; }
-    .device-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    select {
-      background: #1e293b; color: #f8fafc; border: 1px solid #334155;
-      padding: 8px 12px; border-radius: 10px; font-size: 14px; min-width: 190px;
-    }
-    .badge {
-      font-size: 12px; padding: 5px 10px; border-radius: 999px;
-      background: #1e293b; border: 1px solid #334155; color: #cbd5e1;
-    }
-    .badge.online { border-color: #10b981; color: #34d399; }
-    .badge.offline { border-color: #ef4444; color: #f87171; }
+    /* Dashboard & Fullscreen Map */
+    #dashView { height: 100dvh; width: 100vw; position: relative; overflow: hidden; }
+    #map { position: absolute; inset: 0; z-index: 1; background: #070b14; }
+    .leaflet-control-attribution { display: none; }
 
-    /* Fullscreen Clean Map */
-    #map { flex: 1; width: 100%; z-index: 1; }
+    /* Pulsing Radar Pin */
+    .radar-pin { position: relative; width: 28px; height: 28px; }
+    .radar-core {
+      position: absolute; top: 50%; left: 50%; width: 12px; height: 12px;
+      transform: translate(-50%, -50%); background: var(--cyan); border: 2px solid #fff;
+      border-radius: 50%; box-shadow: 0 0 14px var(--cyan);
+    }
+    .radar-ring {
+      position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--cyan);
+      animation: radarPulse 2s ease-out infinite;
+    }
+    @keyframes radarPulse {
+      0% { transform: scale(0.6); opacity: 0.95; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
 
-    /* Floating Bottom Dock */
-    .dock {
-      position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 8px; padding: 10px; border-radius: 14px;
-      background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(10px);
-      border: 1px solid #334155; z-index: 1000; flex-wrap: wrap; justify-content: center;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    /* Floating Top HUD */
+    .top-hud {
+      position: absolute; top: 14px; left: 14px; right: 14px; z-index: 1000;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      pointer-events: none;
+    }
+    .hud-left, .hud-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: auto; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 9px; padding: 9px 14px;
+      background: var(--glass); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 12px;
+      font-size: 12px; letter-spacing: 0.7px; font-weight: 700;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
+    .dot.online { background: var(--green); box-shadow: 0 0 10px var(--green); animation: blink 1.8s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+    .hud-select {
+      background: var(--glass); backdrop-filter: blur(14px); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px;
+      font-size: 13px; font-weight: 600; outline: none; max-width: 185px;
+    }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 12px; background: var(--glass);
+      backdrop-filter: blur(14px); border: 1px solid var(--border); color: var(--text);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      font-size: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .icon-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    /* Bottom Floating Telemetry Card (Matches Screenshot HUD) */
+    .bottom-hud {
+      position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+      width: min(94vw, 450px); z-index: 1000; display: flex; flex-direction: column; gap: 10px;
+    }
+    .telemetry-card {
+      background: var(--glass-strong); backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 22px; padding: 16px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+    }
+    .coord-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .coord-box {
+      background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 14px; padding: 11px 13px;
+    }
+    .coord-label { font-size: 10px; letter-spacing: 1.2px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+    .coord-val { font-size: 17px; font-weight: 700; color: var(--cyan); letter-spacing: 0.4px; }
+
+    .sync-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .sync-meta { font-size: 11px; color: var(--muted); line-height: 1.45; }
+    .sync-meta strong { color: var(--text); font-weight: 600; }
+    .btn-sync {
+      background: var(--cyan); color: #04131c; border: none; border-radius: 12px;
+      padding: 10px 18px; font-weight: 800; font-size: 12px; letter-spacing: 0.6px;
+      cursor: pointer; box-shadow: 0 0 18px var(--cyan-glow);
+    }
+
+    .action-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+    .act-btn {
+      background: rgba(30, 41, 59, 0.72); border: 1px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 9px 4px; cursor: pointer; display: flex;
+      flex-direction: column; align-items: center; gap: 4px; font-size: 10px; font-weight: 600;
+      transition: all 0.15s;
+    }
+    .act-btn span.ico { font-size: 16px; }
+    .act-btn:hover { border-color: var(--cyan); background: rgba(34, 211, 238, 0.12); color: var(--cyan); }
+    .act-btn.listen { border-color: rgba(16, 185, 129, 0.4); color: #34d399; }
+    .act-btn.monitor { border-color: rgba(245, 158, 11, 0.4); color: #fbbf24; }
+
+    .credit {
+      text-align: center; font-size: 10px; letter-spacing: 3px; color: rgba(34, 211, 238, 0.75);
+      font-weight: 700; text-shadow: 0 2px 8px #000;
     }
 
     /* Modals */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.8); backdrop-filter: blur(6px);
       display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px;
     }
     .modal {
-      background: #111827; border: 1px solid #334155; border-radius: 16px;
-      padding: 24px; width: 100%; max-width: 420px; text-align: center;
+      background: #0f172a; border: 1px solid var(--border); border-radius: 20px;
+      width: 100%; max-width: 440px; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,0.7);
     }
+    .modal-head {
+      padding: 15px 18px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px;
+    }
+    .modal-body { padding: 18px; max-height: 70vh; overflow-y: auto; }
     .code-box {
-      font-size: 38px; font-weight: 800; letter-spacing: 8px; color: #38bdf8;
-      background: #0f172a; border: 1px dashed #3b82f6; border-radius: 12px;
-      padding: 16px; margin: 18px 0;
+      font-size: 38px; font-weight: 800; letter-spacing: 8px; color: var(--cyan); text-align: center;
+      background: #070b14; border: 1px dashed var(--cyan); border-radius: 14px; padding: 16px; margin: 16px 0;
     }
 
-    /* Live Stream Overlay */
-    .stream-modal {
-      background: #0f172a; border: 1px solid #334155; border-radius: 16px;
-      width: 100%; max-width: 460px; overflow: hidden; display: flex; flex-direction: column;
+    /* Video & Audio Visualizer */
+    video { width: 100%; max-height: 62vh; background: #000; object-fit: contain; display: block; }
+    .audio-stage {
+      height: 190px; background: radial-gradient(circle at center, rgba(16, 185, 129, 0.16), #070b14 70%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
     }
-    .stream-header {
-      padding: 12px 16px; background: #1e293b; display: flex;
-      justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600;
+    .eq-bars { display: flex; align-items: flex-end; gap: 6px; height: 48px; }
+    .eq-bar {
+      width: 6px; background: var(--green); border-radius: 99px;
+      animation: eq 0.9s ease-in-out infinite alternate;
     }
-    video {
-      width: 100%; max-height: 70vh; background: #000; object-fit: contain;
-    }
+    .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+    .eq-bar:nth-child(4) { animation-delay: 0.45s; }
+    .eq-bar:nth-child(5) { animation-delay: 0.2s; }
+    @keyframes eq { from { height: 10px; opacity: 0.45; } to { height: 46px; opacity: 1; } }
+
     .stream-controls {
-      padding: 12px; display: flex; gap: 8px; justify-content: center; background: #111827;
+      padding: 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+      background: #0b1120; border-top: 1px solid var(--border);
     }
+
+    /* Parental Monitor Tabs */
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.5); color: var(--muted); font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .tab-btn.active { background: rgba(34, 211, 238, 0.14); border-color: var(--cyan); color: var(--cyan); }
+    .usage-item { margin-bottom: 12px; }
+    .usage-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+    .usage-bar-bg { height: 7px; border-radius: 99px; background: #1e293b; overflow: hidden; }
+    .usage-bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), #3b82f6); border-radius: 99px; }
+
+    .notif-card {
+      background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 13px; margin-bottom: 9px;
+    }
+    .notif-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--cyan); font-weight: 700; margin-bottom: 4px; }
+    .notif-title { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+    .notif-text { font-size: 12px; color: var(--muted); line-height: 1.4; }
   </style>
 </head>
 <body>
 
-  <!-- Login / Register Screen -->
+  <!-- Login / Register -->
   <section id="authView">
     <div class="auth-card">
-      <h1>PATS Dashboard</h1>
-      <p>Sign in to monitor and manage your paired devices.</p>
+      <div class="auth-badge mono">● PATS // COMMAND NODE</div>
+      <h1>Welcome Back</h1>
+      <p>Sign in to track devices, listen live, and review parental activity.</p>
       <input id="emailInput" class="input" type="email" placeholder="Email address" />
       <input id="passwordInput" class="input" type="password" placeholder="Password (min 6 chars)" />
       <div class="auth-actions">
-        <button id="btnLogin" class="btn btn-primary" disabled>Login</button>
-        <button id="btnSignup" class="btn btn-dark" disabled>Create Account</button>
+        <button id="btnLogin" class="btn btn-cyan" disabled>Login</button>
+        <button id="btnSignup" class="btn btn-glass" disabled>Create Account</button>
       </div>
       <div id="authError">Connecting to PATS server...</div>
     </div>
@@ -125,54 +254,128 @@
 
   <!-- Main Dashboard -->
   <section id="dashView" class="hidden">
-    <header>
-      <div class="brand">PATS</div>
-      <div class="device-bar">
-        <select id="deviceSelect">
-          <option value="">No devices paired yet</option>
-        </select>
-        <span id="statusBadge" class="badge">Offline</span>
-        <span id="batteryBadge" class="badge">Battery: --%</span>
-        <button id="btnOpenPair" class="btn btn-primary">+ Pair Device</button>
-        <button id="btnLogout" class="btn btn-dark">Logout</button>
-      </div>
-    </header>
-
     <div id="map"></div>
 
-    <div class="dock">
-      <button id="btnCenter" class="btn btn-dark">Locate</button>
-      <button id="btnBackCam" class="btn btn-primary">Back Camera</button>
-      <button id="btnFrontCam" class="btn btn-primary">Front Camera</button>
-      <button id="btnScreen" class="btn btn-green">Screen Share</button>
-      <button id="btnStop" class="btn btn-red">Stop Stream</button>
+    <!-- Floating Top HUD -->
+    <div class="top-hud">
+      <div class="hud-left">
+        <div class="status-pill mono">
+          <span id="statusDot" class="dot"></span>
+          <span id="statusLabel">STANDBY : NO_NODE</span>
+        </div>
+        <select id="deviceSelect" class="hud-select">
+          <option value="">No devices paired</option>
+        </select>
+        <div id="telemetryPill" class="status-pill mono" style="color:var(--cyan);">⚡ --%</div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btnLayer" class="icon-btn" title="Switch Map Layer">🗂</button>
+        <button id="btnCenter" class="icon-btn" title="Locate Device">◎</button>
+        <button id="btnOpenPair" class="btn btn-cyan" style="padding:9px 13px;">+ Pair</button>
+        <button id="btnLogout" class="icon-btn" title="Logout">⏻</button>
+      </div>
+    </div>
+
+    <!-- Floating Bottom Telemetry Card -->
+    <div class="bottom-hud">
+      <div class="telemetry-card">
+        <div class="coord-grid">
+          <div class="coord-box">
+            <div class="coord-label">LATITUDE</div>
+            <div id="latVal" class="coord-val mono">--.------</div>
+          </div>
+          <div class="coord-box">
+            <div class="coord-label">LONGITUDE</div>
+            <div id="lngVal" class="coord-val mono">--.------</div>
+          </div>
+        </div>
+
+        <div class="sync-row">
+          <div class="sync-meta mono">
+            <div>SYNCED [DP]: <strong id="syncTime">Waiting...</strong></div>
+            <div id="netMeta" style="margin-top:2px;">NET: -- · ACCURACY: --m</div>
+          </div>
+          <button id="btnSyncNow" class="btn-sync">SYNC NOW</button>
+        </div>
+
+        <div class="action-grid">
+          <button id="btnListen" class="act-btn listen"><span class="ico">🎙</span>Listen</button>
+          <button id="btnBackCam" class="act-btn"><span class="ico">📷</span>Back</button>
+          <button id="btnFrontCam" class="act-btn"><span class="ico">🤳</span>Front</button>
+          <button id="btnScreen" class="act-btn"><span class="ico">📱</span>Screen</button>
+          <button id="btnMonitor" class="act-btn monitor"><span class="ico">🛡</span>Monitor</button>
+        </div>
+      </div>
+      <div class="credit mono">DESIGNED BY JAIMIN PARMAR</div>
     </div>
   </section>
 
-  <!-- 6-Digit Pairing Code Modal -->
+  <!-- Pair Device Modal -->
   <div id="pairModal" class="modal-backdrop hidden">
     <div class="modal">
-      <h2>Pair a Device</h2>
-      <p style="color:#94a3b8; font-size:14px; margin-top:6px;">
-        Enter this 6-digit code in the <strong>PATS Companion</strong> app on the phone.
-      </p>
-      <div id="pairCodeText" class="code-box">------</div>
-      <button id="btnClosePair" class="btn btn-dark" style="width:100%;">Close</button>
+      <div class="modal-head">
+        <span>Pair New Android Node</span>
+        <button id="btnClosePairX" class="icon-btn" style="width:30px;height:30px;font-size:13px;">✕</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <p style="color:var(--muted);font-size:13px;">Enter this 6-digit pairing code in the <strong>PATS Companion</strong> app.</p>
+        <div id="pairCodeText" class="code-box mono">------</div>
+        <button id="btnClosePair" class="btn btn-glass" style="width:100%;">Done</button>
+      </div>
     </div>
   </div>
 
-  <!-- Live WebRTC Stream Modal -->
+  <!-- Live Stream / Listen Modal -->
   <div id="streamModal" class="modal-backdrop hidden">
-    <div class="stream-modal">
-      <div class="stream-header">
+    <div class="modal">
+      <div class="modal-head">
         <span id="streamTitle">Connecting...</span>
-        <span id="streamState" style="color:#38bdf8; font-size:12px;">Signaling</span>
+        <span id="streamState" class="mono" style="color:var(--cyan);font-size:12px;">SIGNALING</span>
       </div>
       <video id="remoteVideo" autoplay playsinline></video>
+      <audio id="remoteAudio" autoplay></audio>
+      <div id="audioStage" class="audio-stage hidden">
+        <div class="eq-bars">
+          <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+          <div class="eq-bar"></div><div class="eq-bar"></div>
+        </div>
+        <div class="mono" style="font-size:12px;color:#34d399;">AMBIENT AUDIO LIVE</div>
+      </div>
       <div class="stream-controls">
-        <button id="btnMute" class="btn btn-dark">Unmute</button>
-        <button id="btnSnap" class="btn btn-primary">Snapshot</button>
+        <button id="btnMute" class="btn btn-glass">Unmute</button>
+        <button id="btnRecord" class="btn btn-glass">● Record</button>
+        <button id="btnSnap" class="btn btn-cyan">Snapshot</button>
         <button id="btnCloseStream" class="btn btn-red">Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parental Monitoring Modal -->
+  <div id="monitorModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <span>Parental Activity Monitor</span>
+        <button id="btnCloseMonitor" class="icon-btn" style="width:30px;height:30px;font-size:13px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs">
+          <button id="tabUsage" class="tab-btn active">App Usage (Today)</button>
+          <button id="tabNotifs" class="tab-btn">Notifications</button>
+        </div>
+
+        <div id="usagePane">
+          <div id="usageSummary" class="mono" style="font-size:12px;color:var(--cyan);margin-bottom:12px;">Total Screen Time: --</div>
+          <div id="usageList" style="font-size:13px;color:var(--muted);">Tap SYNC NOW to pull today's app usage from the phone.</div>
+        </div>
+
+        <div id="notifsPane" class="hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span class="mono" style="font-size:11px;color:var(--muted);">LATEST 30 ALERTS</span>
+            <button id="btnClearNotifs" class="btn btn-glass" style="padding:5px 10px;font-size:11px;">Clear All</button>
+          </div>
+          <div id="notifsList" style="font-size:13px;color:var(--muted);">No mirrored notifications yet.</div>
+        </div>
       </div>
     </div>
   </div>
@@ -184,13 +387,13 @@
       createUserWithEmailAndPassword, signOut
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import {
-      getFirestore, collection, doc, setDoc, deleteDoc, addDoc,
-      query, where, onSnapshot
+      getFirestore, collection, doc, setDoc, deleteDoc, addDoc, getDocs, writeBatch,
+      query, where, orderBy, limit, onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const BACKEND_URL = "https://pats-m1at.onrender.com";
 
-    // UI refs
+    // UI Elements
     const authView = document.getElementById("authView");
     const dashView = document.getElementById("dashView");
     const emailInput = document.getElementById("emailInput");
@@ -199,28 +402,47 @@
     const btnSignup = document.getElementById("btnSignup");
     const authError = document.getElementById("authError");
     const deviceSelect = document.getElementById("deviceSelect");
-    const statusBadge = document.getElementById("statusBadge");
-    const batteryBadge = document.getElementById("batteryBadge");
+    const statusDot = document.getElementById("statusDot");
+    const statusLabel = document.getElementById("statusLabel");
+    const telemetryPill = document.getElementById("telemetryPill");
+    const latVal = document.getElementById("latVal");
+    const lngVal = document.getElementById("lngVal");
+    const syncTime = document.getElementById("syncTime");
+    const netMeta = document.getElementById("netMeta");
+
     const pairModal = document.getElementById("pairModal");
     const pairCodeText = document.getElementById("pairCodeText");
     const streamModal = document.getElementById("streamModal");
     const streamTitle = document.getElementById("streamTitle");
     const streamState = document.getElementById("streamState");
     const remoteVideo = document.getElementById("remoteVideo");
+    const remoteAudio = document.getElementById("remoteAudio");
+    const audioStage = document.getElementById("audioStage");
     const btnMute = document.getElementById("btnMute");
+    const btnSnap = document.getElementById("btnSnap");
+    const btnRecord = document.getElementById("btnRecord");
 
-    // Fetch Firebase config from Render backend
+    const monitorModal = document.getElementById("monitorModal");
+    const tabUsage = document.getElementById("tabUsage");
+    const tabNotifs = document.getElementById("tabNotifs");
+    const usagePane = document.getElementById("usagePane");
+    const notifsPane = document.getElementById("notifsPane");
+    const usageSummary = document.getElementById("usageSummary");
+    const usageList = document.getElementById("usageList");
+    const notifsList = document.getElementById("notifsList");
+
+    // Fetch Firebase Config from Render
     let firebaseConfig;
     try {
-      const configRes = await fetch(`${BACKEND_URL}/api/config`);
-      if (!configRes.ok) throw new Error(`HTTP ${configRes.status}`);
-      firebaseConfig = await configRes.json();
+      const res = await fetch(`${BACKEND_URL}/api/config`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      firebaseConfig = await res.json();
       if (!firebaseConfig.apiKey) throw new Error("Missing Firebase config on Render");
       authError.textContent = "";
       btnLogin.disabled = false;
       btnSignup.disabled = false;
     } catch (err) {
-      authError.textContent = `Backend connection failed: ${err.message}`;
+      authError.textContent = `Backend error: ${err.message}`;
       throw err;
     }
 
@@ -233,32 +455,34 @@
     let devicesMap = new Map();
     let selectedDeviceId = "";
     let devicesUnsub = null;
+    let usageUnsub = null;
+    let notifsUnsub = null;
 
-    // Map
-    let map, marker, accuracyCircle, trailLine;
+    // Map & Layers
+    let map, marker, accuracyCircle, trailLine, currentLayer;
     let trailCoords = [];
+    let layerIndex = 0;
+    const mapLayers = [
+      { name: "Satellite", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" },
+      { name: "Dark", url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" },
+      { name: "Street", url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" }
+    ];
 
-    // WebRTC
-    let pc = null;
-    let sessionUnsub = null;
-    let iceUnsub = null;
-    let activeSessionId = null;
+    // WebRTC & Recorder
+    let pc = null, sessionUnsub = null, iceUnsub = null, activeSessionId = null;
+    let isAudioOnly = false, recorder = null, recordedChunks = [];
 
-    // Auth Actions
+    // Auth
     btnLogin.onclick = async () => {
       authError.textContent = "";
-      try {
-        await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
-      } catch (e) { authError.textContent = e.message; }
+      try { await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value); }
+      catch (e) { authError.textContent = e.message; }
     };
-
     btnSignup.onclick = async () => {
       authError.textContent = "";
-      try {
-        await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
-      } catch (e) { authError.textContent = e.message; }
+      try { await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value); }
+      catch (e) { authError.textContent = e.message; }
     };
-
     document.getElementById("btnLogout").onclick = () => signOut(auth);
 
     onAuthStateChanged(auth, (user) => {
@@ -270,24 +494,34 @@
         listenDevices(user.uid);
       } else {
         stopStream(false);
+        cleanupDeviceSubListeners();
         if (devicesUnsub) devicesUnsub();
         dashView.classList.add("hidden");
         authView.classList.remove("hidden");
       }
     });
 
-    // Clean Leaflet Map
     function initMap() {
       if (map) { map.invalidateSize(); return; }
-      map = L.map("map", { zoomControl: false }).setView([22.3072, 73.1812], 5);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "© OpenStreetMap"
-      }).addTo(map);
-      trailLine = L.polyline([], { color: "#38bdf8", weight: 3, opacity: 0.8 }).addTo(map);
+      map = L.map("map", { zoomControl: false }).setView([23.0225, 72.5714], 6);
+      currentLayer = L.tileLayer(mapLayers[0].url, { maxZoom: 19 }).addTo(map);
+      trailLine = L.polyline([], { color: "#22d3ee", weight: 3, opacity: 0.85 }).addTo(map);
     }
 
-    // Listen to Paired Devices
+    document.getElementById("btnLayer").onclick = () => {
+      if (!map) return;
+      layerIndex = (layerIndex + 1) % mapLayers.length;
+      map.removeLayer(currentLayer);
+      currentLayer = L.tileLayer(mapLayers[layerIndex].url, { maxZoom: 19 }).addTo(map);
+    };
+
+    function formatSyncTime(ts) {
+      if (!ts) return "Never";
+      return new Date(ts).toLocaleString("en-GB", {
+        day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true
+      });
+    }
+
     function listenDevices(parentUid) {
       if (devicesUnsub) devicesUnsub();
       const q = query(collection(db, "devices"), where("parentUid", "==", parentUid));
@@ -298,21 +532,21 @@
         const prevId = selectedDeviceId;
         deviceSelect.innerHTML = "";
         if (devicesMap.size === 0) {
-          deviceSelect.innerHTML = '<option value="">No devices paired yet</option>';
+          deviceSelect.innerHTML = '<option value="">No devices paired</option>';
           selectedDeviceId = "";
+          cleanupDeviceSubListeners();
           updateDeviceUI();
           return;
         }
-
         devicesMap.forEach((dev, id) => {
           const opt = document.createElement("option");
           opt.value = id;
           opt.textContent = dev.deviceName || id;
           deviceSelect.appendChild(opt);
         });
-
         selectedDeviceId = devicesMap.has(prevId) ? prevId : devicesMap.keys().next().value;
         deviceSelect.value = selectedDeviceId;
+        if (selectedDeviceId !== prevId) bindParentalListeners(selectedDeviceId);
         updateDeviceUI();
       });
     }
@@ -321,46 +555,59 @@
       selectedDeviceId = deviceSelect.value;
       trailCoords = [];
       if (trailLine) trailLine.setLatLngs([]);
+      bindParentalListeners(selectedDeviceId);
       updateDeviceUI(true);
     };
 
     function updateDeviceUI(forcePan = false) {
       const dev = devicesMap.get(selectedDeviceId);
       if (!dev) {
-        statusBadge.textContent = "Offline";
-        statusBadge.className = "badge offline";
-        batteryBadge.textContent = "Battery: --%";
+        statusDot.className = "dot";
+        statusLabel.textContent = "STANDBY : NO_NODE";
+        telemetryPill.textContent = "⚡ --%";
+        latVal.textContent = "--.------";
+        lngVal.textContent = "--.------";
+        syncTime.textContent = "Waiting...";
         return;
       }
 
-      const isRecent = dev.lastSeen && (Date.now() - dev.lastSeen < 60000);
+      const isRecent = dev.lastSeen && (Date.now() - dev.lastSeen < 65000);
       const online = Boolean(dev.online && isRecent);
-      statusBadge.textContent = online ? "Online" : "Idle / Offline";
-      statusBadge.className = `badge ${online ? "online" : "offline"}`;
-      batteryBadge.textContent = `Battery: ${dev.battery ?? "--"}%`;
+      statusDot.className = online ? "dot online" : "dot";
+      statusLabel.textContent = online ? "SYSTEM_ACTIVE : TRACKING_NODE" : "NODE_IDLE : STANDBY";
+
+      const chg = dev.isCharging ? "⚡" : "🔋";
+      telemetryPill.textContent = `${chg} ${dev.battery ?? "--"}%`;
+      syncTime.textContent = formatSyncTime(dev.lastSeen);
+      netMeta.textContent = `NET: ${dev.networkType || "UNKNOWN"} · ACC: ${Math.round(dev.location?.accuracy || 0)}m`;
 
       if (dev.location?.lat && dev.location?.lng && map) {
         const pos = [dev.location.lat, dev.location.lng];
+        latVal.textContent = dev.location.lat.toFixed(6);
+        lngVal.textContent = dev.location.lng.toFixed(6);
+
         if (!marker) {
-          marker = L.marker(pos).addTo(map);
-          map.setView(pos, 16);
+          const radarIcon = L.divIcon({
+            className: "",
+            html: '<div class="radar-pin"><div class="radar-ring"></div><div class="radar-core"></div></div>',
+            iconSize: [28, 28], iconAnchor: [14, 14]
+          });
+          marker = L.marker(pos, { icon: radarIcon }).addTo(map);
+          map.setView(pos, 17);
         } else {
           marker.setLatLng(pos);
-          if (forcePan) map.setView(pos, 16);
+          if (forcePan) map.setView(pos, 17);
         }
 
         if (accuracyCircle) map.removeLayer(accuracyCircle);
         accuracyCircle = L.circle(pos, {
-          radius: dev.location.accuracy || 15,
-          color: "#38bdf8",
-          fillOpacity: 0.15,
-          weight: 1
+          radius: dev.location.accuracy || 15, color: "#22d3ee", fillOpacity: 0.12, weight: 1
         }).addTo(map);
 
         const last = trailCoords[trailCoords.length - 1];
         if (!last || last[0] !== pos[0] || last[1] !== pos[1]) {
           trailCoords.push(pos);
-          if (trailCoords.length > 50) trailCoords.shift();
+          if (trailCoords.length > 60) trailCoords.shift();
           trailLine.setLatLngs(trailCoords);
         }
       }
@@ -368,48 +615,146 @@
 
     document.getElementById("btnCenter").onclick = () => {
       const dev = devicesMap.get(selectedDeviceId);
-      if (dev?.location?.lat) map.setView([dev.location.lat, dev.location.lng], 17);
-      else alert("Waiting for GPS location from the phone.");
+      if (dev?.location?.lat) map.setView([dev.location.lat, dev.location.lng], 18);
     };
 
-    // 6-Digit Pairing Generator
+    // SYNC NOW Command
+    document.getElementById("btnSyncNow").onclick = async () => {
+      if (!selectedDeviceId) return alert("Pair a device first.");
+      const btn = document.getElementById("btnSyncNow");
+      btn.textContent = "SYNCING...";
+      await setDoc(doc(db, "devices", selectedDeviceId, "control", "command"), {
+        type: "SYNC_NOW", timestamp: Date.now()
+      });
+      setTimeout(() => (btn.textContent = "SYNC NOW"), 1500);
+    };
+
+    // Pairing Code
     document.getElementById("btnOpenPair").onclick = async () => {
       if (!currentUser) return;
       const code = Math.floor(100000 + Math.random() * 900000).toString();
-      await setDoc(doc(db, "pairingCodes", code), {
-        parentUid: currentUser.uid,
-        createdAt: Date.now()
-      });
+      await setDoc(doc(db, "pairingCodes", code), { parentUid: currentUser.uid, createdAt: Date.now() });
       pairCodeText.textContent = code;
       pairModal.classList.remove("hidden");
     };
-    document.getElementById("btnClosePair").onclick = () => pairModal.classList.add("hidden");
+    const closePair = () => pairModal.classList.add("hidden");
+    document.getElementById("btnClosePair").onclick = closePair;
+    document.getElementById("btnClosePairX").onclick = closePair;
 
-    // WebRTC Viewer
+    // Parental Monitor Listeners (Usage + Notifications)
+    function cleanupDeviceSubListeners() {
+      if (usageUnsub) { usageUnsub(); usageUnsub = null; }
+      if (notifsUnsub) { notifsUnsub(); notifsUnsub = null; }
+    }
+
+    function bindParentalListeners(deviceId) {
+      cleanupDeviceSubListeners();
+      if (!deviceId) return;
+
+      usageUnsub = onSnapshot(doc(db, "devices", deviceId, "telemetry", "usage"), (snap) => {
+        const data = snap.data();
+        if (!data?.apps?.length) {
+          usageSummary.textContent = "Total Screen Time: --";
+          usageList.textContent = "Grant Usage Access on the phone and tap SYNC NOW.";
+          return;
+        }
+        const hrs = Math.floor(data.totalMinutes / 60);
+        const mins = data.totalMinutes % 60;
+        usageSummary.textContent = `Total Screen Time: ${hrs}h ${mins}m · Updated ${formatSyncTime(data.updatedAt)}`;
+        const maxMin = Math.max(...data.apps.map((a) => a.minutes), 1);
+        usageList.innerHTML = data.apps.map((a) => `
+          <div class="usage-item">
+            <div class="usage-top">
+              <strong>${escapeHtml(a.appName)}</strong>
+              <span class="mono" style="color:var(--cyan);">${a.minutes} min</span>
+            </div>
+            <div class="usage-bar-bg">
+              <div class="usage-bar-fill" style="width:${Math.max(4, (a.minutes / maxMin) * 100)}%"></div>
+            </div>
+          </div>
+        `).join("");
+      });
+
+      const nq = query(
+        collection(db, "devices", deviceId, "notifications"),
+        orderBy("timestamp", "desc"),
+        limit(30)
+      );
+      notifsUnsub = onSnapshot(nq, (snap) => {
+        if (snap.empty) {
+          notifsList.textContent = "No mirrored notifications yet. Enable Notification Access in PATS.";
+          return;
+        }
+        notifsList.innerHTML = snap.docs.map((d) => {
+          const n = d.data();
+          return `
+            <div class="notif-card">
+              <div class="notif-head">
+                <span>${escapeHtml(n.app || n.packageName || "App")}</span>
+                <span class="mono">${formatSyncTime(n.timestamp)}</span>
+              </div>
+              <div class="notif-title">${escapeHtml(n.title || "")}</div>
+              <div class="notif-text">${escapeHtml(n.text || "")}</div>
+            </div>
+          `;
+        }).join("");
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    document.getElementById("btnMonitor").onclick = () => {
+      if (!selectedDeviceId) return alert("Pair a device first.");
+      monitorModal.classList.remove("hidden");
+    };
+    document.getElementById("btnCloseMonitor").onclick = () => monitorModal.classList.add("hidden");
+    tabUsage.onclick = () => {
+      tabUsage.classList.add("active"); tabNotifs.classList.remove("active");
+      usagePane.classList.remove("hidden"); notifsPane.classList.add("hidden");
+    };
+    tabNotifs.onclick = () => {
+      tabNotifs.classList.add("active"); tabUsage.classList.remove("active");
+      notifsPane.classList.remove("hidden"); usagePane.classList.add("hidden");
+    };
+    document.getElementById("btnClearNotifs").onclick = async () => {
+      if (!selectedDeviceId) return;
+      const snap = await getDocs(collection(db, "devices", selectedDeviceId, "notifications"));
+      const batch = writeBatch(db);
+      snap.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    };
+
+    // WebRTC (Listen Audio, Camera, Screen Share)
     async function requestStream(type, facing = "back") {
       if (!selectedDeviceId) return alert("Pair and select a device first.");
       await stopStream(false);
 
-      streamTitle.textContent = type === "START_SCREEN"
-        ? "Live Screen Share"
-        : `Live Camera (${facing})`;
-      streamState.textContent = "Requesting device...";
+      isAudioOnly = type === "START_AUDIO";
+      streamTitle.textContent = isAudioOnly ? "Live Ambient Listen"
+        : type === "START_SCREEN" ? "Live Screen Share" : `Live Camera (${facing})`;
+      streamState.textContent = "REQUESTING...";
+
+      remoteVideo.classList.toggle("hidden", isAudioOnly);
+      audioStage.classList.toggle("hidden", !isAudioOnly);
+      btnSnap.classList.toggle("hidden", isAudioOnly);
       streamModal.classList.remove("hidden");
 
       const sessionRef = doc(db, "devices", selectedDeviceId, "webrtc", "session");
       await deleteDoc(sessionRef).catch(() => {});
 
       await setDoc(doc(db, "devices", selectedDeviceId, "control", "command"), {
-        type,
-        facing,
-        timestamp: Date.now()
+        type, facing, timestamp: Date.now()
       });
 
       sessionUnsub = onSnapshot(sessionRef, async (snap) => {
         const data = snap.data();
         if (!data?.offer || !data.sessionId || data.sessionId === activeSessionId) return;
         activeSessionId = data.sessionId;
-        streamState.textContent = "Connecting P2P...";
+        streamState.textContent = "CONNECTING P2P...";
 
         pc = new RTCPeerConnection({
           iceServers: [
@@ -419,15 +764,23 @@
         });
 
         pc.ontrack = (event) => {
-          remoteVideo.srcObject = event.streams[0];
-          remoteVideo.muted = true;
-          btnMute.textContent = "Unmute";
-          remoteVideo.play().catch(() => {});
-          streamState.textContent = "Live";
+          const stream = event.streams[0];
+          if (isAudioOnly) {
+            remoteAudio.srcObject = stream;
+            remoteAudio.muted = false;
+            btnMute.textContent = "Mute";
+            remoteAudio.play().catch(() => {});
+          } else {
+            remoteVideo.srcObject = stream;
+            remoteVideo.muted = true;
+            btnMute.textContent = "Unmute";
+            remoteVideo.play().catch(() => {});
+          }
+          streamState.textContent = "LIVE";
         };
 
         pc.oniceconnectionstatechange = () => {
-          if (pc) streamState.textContent = pc.iceConnectionState;
+          if (pc) streamState.textContent = pc.iceConnectionState.toUpperCase();
         };
 
         pc.onicecandidate = (event) => {
@@ -444,22 +797,15 @@
         await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
-        await setDoc(sessionRef, {
-          answer: { type: answer.type, sdp: answer.sdp }
-        }, { merge: true });
+        await setDoc(sessionRef, { answer: { type: answer.type, sdp: answer.sdp } }, { merge: true });
 
-        const iceQuery = query(
-          collection(sessionRef, "childCandidates"),
-          where("sessionId", "==", activeSessionId)
-        );
+        const iceQuery = query(collection(sessionRef, "childCandidates"), where("sessionId", "==", activeSessionId));
         iceUnsub = onSnapshot(iceQuery, (iceSnap) => {
           iceSnap.docChanges().forEach((change) => {
             if (change.type === "added" && pc) {
               const c = change.doc.data();
               pc.addIceCandidate(new RTCIceCandidate({
-                sdpMid: c.sdpMid,
-                sdpMLineIndex: c.sdpMLineIndex,
-                candidate: c.candidate
+                sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex, candidate: c.candidate
               })).catch(() => {});
             }
           });
@@ -468,42 +814,67 @@
     }
 
     async function stopStream(notifyPhone = true) {
+      if (recorder && recorder.state !== "inactive") recorder.stop();
       if (sessionUnsub) { sessionUnsub(); sessionUnsub = null; }
       if (iceUnsub) { iceUnsub(); iceUnsub = null; }
       if (pc) { pc.close(); pc = null; }
       activeSessionId = null;
       remoteVideo.srcObject = null;
+      remoteAudio.srcObject = null;
       streamModal.classList.add("hidden");
 
       if (notifyPhone && selectedDeviceId) {
         await setDoc(doc(db, "devices", selectedDeviceId, "control", "command"), {
-          type: "STOP_STREAM",
-          timestamp: Date.now()
+          type: "STOP_STREAM", timestamp: Date.now()
         }).catch(() => {});
       }
     }
 
+    document.getElementById("btnListen").onclick = () => requestStream("START_AUDIO");
     document.getElementById("btnBackCam").onclick = () => requestStream("START_CAMERA", "back");
     document.getElementById("btnFrontCam").onclick = () => requestStream("START_CAMERA", "front");
     document.getElementById("btnScreen").onclick = () => requestStream("START_SCREEN");
-    document.getElementById("btnStop").onclick = () => stopStream(true);
     document.getElementById("btnCloseStream").onclick = () => stopStream(true);
 
     btnMute.onclick = () => {
-      remoteVideo.muted = !remoteVideo.muted;
-      btnMute.textContent = remoteVideo.muted ? "Unmute" : "Mute";
+      const el = isAudioOnly ? remoteAudio : remoteVideo;
+      el.muted = !el.muted;
+      btnMute.textContent = el.muted ? "Unmute" : "Mute";
     };
 
-    document.getElementById("btnSnap").onclick = () => {
+    btnRecord.onclick = () => {
+      const stream = isAudioOnly ? remoteAudio.srcObject : remoteVideo.srcObject;
+      if (!stream) return;
+      if (recorder && recorder.state === "recording") {
+        recorder.stop();
+        btnRecord.textContent = "● Record";
+        return;
+      }
+      recordedChunks = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: isAudioOnly ? "audio/webm" : "video/webm" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `pats-${isAudioOnly ? "audio" : "video"}-${Date.now()}.webm`;
+        a.click();
+        btnRecord.textContent = "● Record";
+      };
+      recorder.start();
+      btnRecord.textContent = "■ Stop Rec";
+    };
+
+    btnSnap.onclick = () => {
       if (!remoteVideo.videoWidth) return;
       const canvas = document.createElement("canvas");
       canvas.width = remoteVideo.videoWidth;
       canvas.height = remoteVideo.videoHeight;
       canvas.getContext("2d").drawImage(remoteVideo, 0, 0);
-      const link = document.createElement("a");
-      link.download = `pats-snap-${Date.now()}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
+      const a = document.createElement("a");
+      a.download = `pats-snap-${Date.now()}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
     };
   </script>
 </body>
