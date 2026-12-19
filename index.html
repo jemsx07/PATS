@@ -13,9 +13,9 @@
 
   <style>
     :root {
-      --bg: #070b14; --glass: rgba(15, 23, 42, 0.86); --glass-strong: rgba(11, 17, 32, 0.95);
+      --bg: #070b14; --glass: rgba(15, 23, 42, 0.86); --glass-strong: rgba(11, 17, 32, 0.96);
       --border: rgba(148, 163, 184, 0.16); --cyan: #22d3ee; --cyan-glow: rgba(34, 211, 238, 0.35);
-      --green: #10b981; --red: #ef4444; --amber: #f59e0b; --text: #f8fafc; --muted: #94a3b8;
+      --green: #10b981; --red: #ef4444; --amber: #f59e0b; --blue: #3b82f6; --text: #f8fafc; --muted: #94a3b8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
     body { background: var(--bg); color: var(--text); height: 100dvh; overflow: hidden; }
@@ -23,7 +23,7 @@
     .mono { font-family: 'JetBrains Mono', monospace; }
 
     #toast {
-      position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 3000;
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 4000;
       background: rgba(15, 23, 42, 0.96); color: var(--text); border: 1px solid var(--cyan);
       border-radius: 12px; padding: 10px 16px; font-size: 12px; font-weight: 700;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6); max-width: 90vw; text-align: center;
@@ -109,10 +109,11 @@
     }
     .icon-btn:hover { border-color: var(--cyan); color: var(--cyan); }
     .icon-btn.danger:hover { border-color: var(--red); color: #fca5a5; }
+    .icon-btn.sm { width: 30px; height: 30px; font-size: 13px; border-radius: 9px; }
 
     .bottom-hud {
       position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
-      width: min(94vw, 470px); z-index: 1000; display: flex; flex-direction: column; gap: 8px;
+      width: min(94vw, 500px); z-index: 1000; display: flex; flex-direction: column; gap: 8px;
     }
     .telemetry-card {
       background: var(--glass-strong); backdrop-filter: blur(18px); border: 1px solid var(--border);
@@ -153,43 +154,64 @@
     .act-btn.guard { border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
     .credit { text-align: center; font-size: 10px; letter-spacing: 3px; color: rgba(34, 211, 238, 0.75); font-weight: 700; text-shadow: 0 2px 8px #000; }
 
+    /* Wide & Fullscreen Modals */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(6px);
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.84); backdrop-filter: blur(8px);
       display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 14px;
     }
     .modal {
-      background: #0f172a; border: 1px solid var(--border); border-radius: 20px; width: 100%;
-      max-width: 470px; overflow: hidden; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+      background: #0f172a; border: 1px solid var(--border); border-radius: 20px; width: min(94vw, 480px);
+      max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75); transition: width 0.2s ease, height 0.2s ease;
+    }
+    .modal.modal-wide { width: min(94vw, 960px); }
+    .modal.modal-full {
+      width: 98vw !important; max-width: 98vw !important;
+      height: 96dvh !important; max-height: 96dvh !important; border-radius: 14px;
     }
     .modal-head {
-      padding: 14px 18px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; gap: 8px;
+      padding: 13px 18px; background: rgba(30, 41, 59, 0.75); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; gap: 10px;
+      flex-shrink: 0;
     }
-    .modal-body { padding: 16px; max-height: 75vh; overflow-y: auto; }
+    .head-actions { display: flex; align-items: center; gap: 8px; }
+    .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
     .code-box {
       font-size: 38px; font-weight: 800; letter-spacing: 8px; color: var(--cyan); text-align: center;
       background: #070b14; border: 1px dashed var(--cyan); border-radius: 14px; padding: 16px; margin: 14px 0;
     }
 
-    .screen-stage { background: #020617; min-height: 360px; max-height: 68vh; display: flex; align-items: center; justify-content: center; }
-    #screenWatchImg { max-width: 100%; max-height: 68vh; object-fit: contain; display: block; }
+    /* Media Stages */
+    .screen-stage, .video-stage {
+      background: #020617; flex: 1; min-height: 460px; display: flex;
+      align-items: center; justify-content: center; overflow: hidden; position: relative;
+    }
+    .modal-full .screen-stage, .modal-full .video-stage { min-height: 0; }
+    #screenWatchImg, #remoteVideo {
+      width: 100%; height: 100%; max-height: 74dvh; object-fit: contain; display: block; background: #000;
+    }
+    .modal-full #screenWatchImg, .modal-full #remoteVideo { max-height: 82dvh; }
     #screenWatchMsg { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
-    video { width: 100%; max-height: 62vh; background: #000; object-fit: contain; display: block; }
 
     .audio-stage {
-      height: 180px; background: radial-gradient(circle at center, rgba(16, 185, 129, 0.16), #070b14 70%);
+      height: 240px; width: 100%; background: radial-gradient(circle at center, rgba(16, 185, 129, 0.16), #070b14 70%);
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
     }
-    .eq-bars { display: flex; align-items: flex-end; gap: 6px; height: 44px; }
-    .eq-bar { width: 6px; background: var(--green); border-radius: 99px; animation: eq 0.9s ease-in-out infinite alternate; }
+    .eq-bars { display: flex; align-items: flex-end; gap: 6px; height: 48px; }
+    .eq-bar { width: 7px; background: var(--green); border-radius: 99px; animation: eq 0.9s ease-in-out infinite alternate; }
     .eq-bar:nth-child(2) { animation-delay: 0.15s; } .eq-bar:nth-child(3) { animation-delay: 0.3s; }
     .eq-bar:nth-child(4) { animation-delay: 0.45s; } .eq-bar:nth-child(5) { animation-delay: 0.2s; }
-    @keyframes eq { from { height: 10px; opacity: 0.45; } to { height: 42px; opacity: 1; } }
+    @keyframes eq { from { height: 10px; opacity: 0.45; } to { height: 46px; opacity: 1; } }
 
-    .stream-controls { padding: 13px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; background: #0b1120; border-top: 1px solid var(--border); }
-    .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 14px; }
+    .stream-controls {
+      padding: 13px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+      background: #0b1120; border-top: 1px solid var(--border); flex-shrink: 0;
+    }
+
+    /* 7-Tab Responsive Bar */
+    .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; margin-bottom: 14px; }
     .tab-btn {
-      padding: 8px 2px; border-radius: 10px; border: 1px solid var(--border);
+      padding: 9px 6px; border-radius: 10px; border: 1px solid var(--border);
       background: rgba(30, 41, 59, 0.5); color: var(--muted); font-weight: 700; font-size: 11px; cursor: pointer;
     }
     .tab-btn.active { background: rgba(34, 211, 238, 0.14); border-color: var(--cyan); color: var(--cyan); }
@@ -203,6 +225,7 @@
     .toggle-pill { padding: 6px 12px; border-radius: 999px; border: none; font-size: 11px; font-weight: 800; cursor: pointer; }
     .toggle-pill.allowed { background: rgba(16, 185, 129, 0.18); color: #34d399; }
     .toggle-pill.blocked { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+
     .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .site-chip {
       display: inline-flex; align-items: center; gap: 6px; background: rgba(239, 68, 68, 0.16);
@@ -210,6 +233,23 @@
       border-radius: 999px; font-size: 11px; font-weight: 700;
     }
     .site-chip button { background: none; border: none; color: #fca5a5; cursor: pointer; font-weight: 800; }
+
+    /* Photos Grid & Lightbox */
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }
+    .photo-card {
+      background: rgba(30, 41, 59, 0.55); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+    }
+    .photo-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
+    .photo-card img { width: 100%; height: 135px; object-fit: cover; display: block; background: #020617; }
+    .photo-meta { padding: 6px 8px; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Call Badges */
+    .call-badge { padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+    .call-INCOMING { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .call-OUTGOING { background: rgba(59, 130, 246, 0.22); color: #60a5fa; }
+    .call-MISSED, .call-REJECTED { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+    .call-OTHER { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
 
     .usage-item { margin-bottom: 12px; }
     .usage-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
@@ -229,7 +269,7 @@
     <div class="auth-card">
       <div class="auth-badge mono">● GARUDSPY // COMMAND SUITE</div>
       <h1>Garudspy Console</h1>
-      <p>Screen Watch, Web &amp; App Blocker, Remote Lock, Lost Mode, GPS &amp; Live Cam.</p>
+      <p>Screen Watch, Photos, Call Logs, Web &amp; App Blocker, Remote Lock &amp; Live Cam.</p>
       <input id="emailInput" class="input" type="email" placeholder="Email address" />
       <input id="passwordInput" class="input" type="password" placeholder="Password (min 6 chars)" />
       <div class="auth-actions">
@@ -284,8 +324,8 @@
           <button id="btnListen" class="act-btn listen">🎙 Listen</button>
           <button id="btnBackCam" class="act-btn">📷 Back Cam</button>
           <button id="btnFrontCam" class="act-btn">🤳 Front Cam</button>
-          <button id="btnWebGuard" class="act-btn guard">🌐 Web &amp; Apps</button>
-          <button id="btnSecurity" class="act-btn guard">🔒 Security</button>
+          <button id="btnPhotosCalls" class="act-btn guard">🖼 Photos &amp; Calls</button>
+          <button id="btnSecurity" class="act-btn guard">🔒 Control Suite</button>
         </div>
       </div>
       <div class="credit mono">GARUDSPY · DESIGNED BY JAIMIN PARMAR</div>
@@ -297,7 +337,7 @@
     <div class="modal">
       <div class="modal-head">
         <span>Bind Android Device to Garudspy</span>
-        <button id="btnClosePairX" class="icon-btn" style="width:30px;height:30px;font-size:13px;">✕</button>
+        <button id="btnClosePairX" class="icon-btn sm">✕</button>
       </div>
       <div class="modal-body" style="text-align:center;">
         <p style="color:var(--muted);font-size:13px;">Enter this 6-digit code in the <strong>Garudspy</strong> app.</p>
@@ -311,12 +351,15 @@
     </div>
   </div>
 
-  <!-- Screen Watch Modal -->
+  <!-- Wide Screen Watch Modal -->
   <div id="screenWatchModal" class="modal-backdrop hidden">
-    <div class="modal">
+    <div id="swModalBox" class="modal modal-wide">
       <div class="modal-head">
         <span>Garudspy Live Screen Watch</span>
-        <span id="swStatusText" class="mono" style="color:var(--cyan);font-size:11px;">STARTING...</span>
+        <div class="head-actions">
+          <span id="swStatusText" class="mono" style="color:var(--cyan);font-size:11px;">STARTING...</span>
+          <button class="icon-btn sm" title="Toggle Fullscreen" onclick="toggleFull('swModalBox')">⛶</button>
+        </div>
       </div>
       <div class="screen-stage">
         <img id="screenWatchImg" class="hidden" alt="Live screen" />
@@ -329,18 +372,23 @@
     </div>
   </div>
 
-  <!-- Live Camera / Audio Modal -->
+  <!-- Wide Live Camera / Audio Modal -->
   <div id="streamModal" class="modal-backdrop hidden">
-    <div class="modal">
+    <div id="streamModalBox" class="modal modal-wide">
       <div class="modal-head">
         <span id="streamTitle">Connecting...</span>
-        <span id="streamState" class="mono" style="color:var(--cyan);font-size:11px;text-align:right;">SIGNALING</span>
+        <div class="head-actions">
+          <span id="streamState" class="mono" style="color:var(--cyan);font-size:11px;">SIGNALING</span>
+          <button class="icon-btn sm" title="Toggle Fullscreen" onclick="toggleFull('streamModalBox')">⛶</button>
+        </div>
       </div>
-      <video id="remoteVideo" autoplay playsinline></video>
-      <audio id="remoteAudio" autoplay></audio>
-      <div id="audioStage" class="audio-stage hidden">
-        <div class="eq-bars"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
-        <div class="mono" style="font-size:12px;color:#34d399;">ONE-WAY AMBIENT AUDIO</div>
+      <div class="video-stage">
+        <video id="remoteVideo" autoplay playsinline></video>
+        <audio id="remoteAudio" autoplay></audio>
+        <div id="audioStage" class="audio-stage hidden">
+          <div class="eq-bars"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
+          <div class="mono" style="font-size:12px;color:#34d399;">ONE-WAY AMBIENT AUDIO</div>
+        </div>
       </div>
       <div class="stream-controls">
         <button id="btnMute" class="btn btn-glass">Unmute</button>
@@ -351,24 +399,49 @@
     </div>
   </div>
 
-  <!-- Garudspy Control Suite Modal -->
+  <!-- Wide Garudspy Control Suite Modal -->
   <div id="monitorModal" class="modal-backdrop hidden">
-    <div class="modal">
+    <div id="monitorModalBox" class="modal modal-wide">
       <div class="modal-head">
         <span>Garudspy Control Suite</span>
-        <button id="btnCloseMonitor" class="icon-btn" style="width:30px;height:30px;font-size:13px;">✕</button>
+        <div class="head-actions">
+          <button class="icon-btn sm" title="Toggle Fullscreen" onclick="toggleFull('monitorModalBox')">⛶</button>
+          <button id="btnCloseMonitor" class="icon-btn sm">✕</button>
+        </div>
       </div>
       <div class="modal-body">
         <div class="tabs">
-          <button id="tabApps" class="tab-btn active">Apps</button>
+          <button id="tabPhotos" class="tab-btn active">Photos</button>
+          <button id="tabCalls" class="tab-btn">Calls</button>
+          <button id="tabApps" class="tab-btn">Apps</button>
           <button id="tabWeb" class="tab-btn">Web</button>
           <button id="tabUsage" class="tab-btn">Usage</button>
           <button id="tabNotifs" class="tab-btn">Alerts</button>
           <button id="tabSecurity" class="tab-btn">Security</button>
         </div>
 
+        <!-- Photos Gallery -->
+        <div id="photosPane">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <span id="photosMeta" class="mono" style="font-size:11px;color:var(--cyan);">RECENT DEVICE PHOTOS (UP TO 24)</span>
+            <button id="btnSyncPhotos" class="btn btn-cyan" style="padding:6px 12px;font-size:11px;">Sync Photos</button>
+          </div>
+          <div id="photosGrid" class="photo-grid">
+            <div style="font-size:13px;color:var(--muted);">Grant Gallery Photos permission in Garudspy and tap Sync Photos.</div>
+          </div>
+        </div>
+
+        <!-- Call History -->
+        <div id="callsPane" class="hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <span id="callsMeta" class="mono" style="font-size:11px;color:var(--cyan);">LATEST 50 CALLS</span>
+            <button id="btnSyncCalls" class="btn btn-cyan" style="padding:6px 12px;font-size:11px;">Sync Calls</button>
+          </div>
+          <div id="callsList" style="font-size:13px;color:var(--muted);">Grant Call History permission in Garudspy and tap Sync Calls.</div>
+        </div>
+
         <!-- Apps Blocker -->
-        <div id="appsPane">
+        <div id="appsPane" class="hidden">
           <div class="app-row" style="border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.08);">
             <div>
               <div class="app-name" style="color:#fca5a5;">Block All Apps (Downtime)</div>
@@ -411,7 +484,6 @@
 
         <!-- Anti-Theft & Security -->
         <div id="securityPane" class="hidden">
-          <!-- Remote Lock Now -->
           <div class="app-row">
             <div>
               <div class="app-name">Remote Screen Lock</div>
@@ -420,7 +492,6 @@
             <button id="btnLockNow" class="btn btn-red">Lock Now</button>
           </div>
 
-          <!-- Lost Mode -->
           <div class="app-row" style="flex-direction:column;align-items:stretch;gap:8px;border-color:rgba(239,68,68,0.35);">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div class="app-name" style="color:#fca5a5;">Lost Mode Lock Screen</div>
@@ -434,7 +505,6 @@
             </div>
           </div>
 
-          <!-- Settings & Uninstall Tamper Guard -->
           <div class="app-row">
             <div>
               <div class="app-name">Settings &amp; Uninstall Guard</div>
@@ -443,7 +513,6 @@
             <button id="btnTamperGuard" class="toggle-pill allowed">OFF</button>
           </div>
 
-          <!-- 4-Digit Parent PIN -->
           <div class="app-row" style="flex-direction:column;align-items:stretch;gap:8px;">
             <div>
               <div class="app-name">App Tamper PIN (4-Digit Lock)</div>
@@ -456,7 +525,6 @@
             </div>
           </div>
 
-          <!-- Safe Zone -->
           <div class="app-row" style="flex-direction:column;align-items:stretch;gap:8px;">
             <div>
               <div class="app-name">Safe Zone (Geofence)</div>
@@ -469,7 +537,6 @@
             </div>
           </div>
 
-          <!-- Loud Siren -->
           <div class="app-row">
             <div>
               <div class="app-name">Remote Loud Siren</div>
@@ -485,6 +552,30 @@
       </div>
     </div>
   </div>
+
+  <!-- Photo Full-Size Lightbox -->
+  <div id="photoLightbox" class="modal-backdrop hidden" style="z-index:2500;">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <span id="lightboxTitle" class="mono">Photo</span>
+        <button id="btnCloseLightbox" class="icon-btn sm">✕</button>
+      </div>
+      <div class="screen-stage">
+        <img id="lightboxImg" style="max-width:100%;max-height:76dvh;object-fit:contain;" alt="Full photo" />
+      </div>
+      <div class="stream-controls">
+        <button id="btnDownloadPhoto" class="btn btn-cyan">Download Photo</button>
+        <button id="btnCloseLightbox2" class="btn btn-glass">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.toggleFull = (id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("modal-full");
+    };
+  </script>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -539,6 +630,10 @@
     const btnRecord = document.getElementById("btnRecord");
 
     const monitorModal = document.getElementById("monitorModal");
+    const photosGrid = document.getElementById("photosGrid");
+    const photosMeta = document.getElementById("photosMeta");
+    const callsList = document.getElementById("callsList");
+    const callsMeta = document.getElementById("callsMeta");
     const appsList = document.getElementById("appsList");
     const appSearch = document.getElementById("appSearch");
     const btnBlockAll = document.getElementById("btnBlockAll");
@@ -553,6 +648,11 @@
     const lostModeBadge = document.getElementById("lostModeBadge");
     const lostMsgInput = document.getElementById("lostMsgInput");
     const lostPhoneInput = document.getElementById("lostPhoneInput");
+
+    const photoLightbox = document.getElementById("photoLightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const lightboxTitle = document.getElementById("lightboxTitle");
+    let activeLightboxName = "photo.jpg";
 
     let firebaseConfig, extraIceServers = [];
     try {
@@ -574,7 +674,7 @@
     const db = getFirestore(app);
 
     let currentUser = null, devicesMap = new Map(), selectedDeviceId = "";
-    let devicesUnsub = null, usageUnsub = null, notifsUnsub = null, appsUnsub = null, rulesUnsub = null, webUnsub = null, lostUnsub = null, pairWatchUnsub = null;
+    let devicesUnsub = null, usageUnsub = null, notifsUnsub = null, appsUnsub = null, rulesUnsub = null, webUnsub = null, lostUnsub = null, callsUnsub = null, photosUnsub = null, pairWatchUnsub = null;
     let installedApps = [], blockedSet = new Set(), blockedSitesSet = new Set(), blockAllState = false, tamperGuardState = false;
     let swFrameUnsub = null, swHeartbeatTimer = null;
 
@@ -634,6 +734,11 @@
     function formatSyncTime(ts) {
       if (!ts) return "Never";
       return new Date(ts).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true });
+    }
+    function formatDuration(sec) {
+      const s = Math.max(0, Number(sec) || 0);
+      const m = Math.floor(s / 60), r = s % 60;
+      return m > 0 ? `${m}m ${r}s` : `${r}s`;
     }
     function isDeviceOnline(dev) { return Boolean(dev?.online && dev?.lastSeen && (Date.now() - dev.lastSeen < 70000)); }
     function distanceMeters(lat1, lng1, lat2, lng2) {
@@ -780,7 +885,7 @@
       const btn = document.getElementById("btnSyncNow");
       btn.textContent = "SYNCING...";
       await sendCommand("SYNC_NOW");
-      showToast("Sync command sent");
+      showToast("Full sync requested (GPS, Apps, Calls & Photos)");
       setTimeout(() => (btn.textContent = "SYNC NOW"), 1500);
     };
 
@@ -789,6 +894,7 @@
       await setDoc(doc(db, "devices", selectedDeviceId, "control", "command"), { type, ...extra, timestamp: Date.now() });
     }
 
+    // Pairing
     function closePairModal() {
       if (pairWatchUnsub) { pairWatchUnsub(); pairWatchUnsub = null; }
       pairModal.classList.add("hidden");
@@ -856,15 +962,75 @@
     };
     window.addEventListener("beforeunload", () => { if (swHeartbeatTimer) stopScreenWatch(true); });
 
-    // Parental & Security Listeners
+    // Lightbox
+    const closeLightbox = () => photoLightbox.classList.add("hidden");
+    document.getElementById("btnCloseLightbox").onclick = closeLightbox;
+    document.getElementById("btnCloseLightbox2").onclick = closeLightbox;
+    document.getElementById("btnDownloadPhoto").onclick = () => {
+      if (!lightboxImg.src) return;
+      const a = document.createElement("a");
+      a.href = lightboxImg.src;
+      a.download = activeLightboxName || `garudspy-photo-${Date.now()}.jpg`;
+      a.click();
+    };
+
+    // Device Sub-Listeners
     function cleanupDeviceSubListeners() {
-      [usageUnsub, notifsUnsub, appsUnsub, rulesUnsub, webUnsub, lostUnsub].forEach((u) => { if (u) u(); });
-      usageUnsub = notifsUnsub = appsUnsub = rulesUnsub = webUnsub = lostUnsub = null;
+      [usageUnsub, notifsUnsub, appsUnsub, rulesUnsub, webUnsub, lostUnsub, callsUnsub, photosUnsub].forEach((u) => { if (u) u(); });
+      usageUnsub = notifsUnsub = appsUnsub = rulesUnsub = webUnsub = lostUnsub = callsUnsub = photosUnsub = null;
     }
 
     function bindParentalListeners(deviceId) {
       cleanupDeviceSubListeners();
       if (!deviceId) return;
+
+      // Photos Gallery
+      const pq = query(collection(db, "devices", deviceId, "photos"), orderBy("timestamp", "desc"), limit(24));
+      photosUnsub = onSnapshot(pq, (snap) => {
+        if (snap.empty) {
+          photosMeta.textContent = "RECENT DEVICE PHOTOS (0)";
+          photosGrid.innerHTML = '<div style="font-size:13px;color:var(--muted);">No photos synced yet. Grant Gallery Photos permission and tap Sync Photos.</div>';
+          return;
+        }
+        photosMeta.textContent = `RECENT DEVICE PHOTOS (${snap.size})`;
+        photosGrid.innerHTML = "";
+        snap.docs.forEach((d) => {
+          const p = d.data();
+          if (!p.image) return;
+          const src = `data:image/jpeg;base64,${p.image}`;
+          const card = document.createElement("div");
+          card.className = "photo-card";
+          card.innerHTML = `<img src="${src}" alt="Device photo" /><div class="photo-meta mono">${escapeHtml(p.name || "Photo")}</div>`;
+          card.onclick = () => {
+            lightboxImg.src = src;
+            activeLightboxName = p.name || `garudspy-${d.id}.jpg`;
+            lightboxTitle.textContent = `${activeLightboxName} · ${formatSyncTime(p.timestamp)}`;
+            photoLightbox.classList.remove("hidden");
+          };
+          photosGrid.appendChild(card);
+        });
+      });
+
+      // Call History
+      callsUnsub = onSnapshot(doc(db, "devices", deviceId, "telemetry", "callLogs"), (snap) => {
+        const data = snap.data();
+        const calls = data?.calls || [];
+        if (!calls.length) {
+          callsMeta.textContent = "LATEST 50 CALLS";
+          callsList.textContent = "No call history synced yet. Grant Call History permission and tap Sync Calls.";
+          return;
+        }
+        callsMeta.textContent = `LATEST ${calls.length} CALLS · Updated ${formatSyncTime(data.updatedAt)}`;
+        callsList.innerHTML = calls.map((c) => `
+          <div class="app-row">
+            <div>
+              <div class="app-name">${escapeHtml(c.name || "Unsaved")} <span class="mono" style="color:var(--cyan);font-size:12px;">${escapeHtml(c.number || "")}</span></div>
+              <div class="app-pkg mono">${formatSyncTime(c.timestamp)} · Duration: ${formatDuration(c.duration)}</div>
+            </div>
+            <span class="call-badge call-${escapeHtml(c.type || "OTHER")} mono">${escapeHtml(c.type || "OTHER")}</span>
+          </div>
+        `).join("");
+      });
 
       appsUnsub = onSnapshot(doc(db, "devices", deviceId, "telemetry", "installedApps"), (snap) => {
         installedApps = snap.data()?.apps || [];
@@ -940,64 +1106,49 @@
       });
     }
 
+    document.getElementById("btnSyncPhotos").onclick = async () => {
+      await sendCommand("SYNC_PHOTOS");
+      showToast("Syncing recent photos from phone...");
+    };
+    document.getElementById("btnSyncCalls").onclick = async () => {
+      await sendCommand("SYNC_CALLS");
+      showToast("Syncing call history from phone...");
+    };
+
     async function saveRules() {
       if (!selectedDeviceId) return;
       await setDoc(doc(db, "devices", selectedDeviceId, "control", "rules"), {
-        blockAll: blockAllState,
-        tamperGuard: tamperGuardState,
-        blockedPackages: Array.from(blockedSet),
-        blockedSites: Array.from(blockedSitesSet),
+        blockAll: blockAllState, tamperGuard: tamperGuardState,
+        blockedPackages: Array.from(blockedSet), blockedSites: Array.from(blockedSitesSet),
         updatedAt: Date.now()
       });
     }
 
-    btnBlockAll.onclick = async () => {
-      blockAllState = !blockAllState;
-      await saveRules();
-      showToast(blockAllState ? "All apps locked" : "Downtime lock off");
-    };
-    btnTamperGuard.onclick = async () => {
-      tamperGuardState = !tamperGuardState;
-      await saveRules();
-      showToast(tamperGuardState ? "Settings & Uninstall Guard ON" : "Settings Guard OFF");
-    };
+    btnBlockAll.onclick = async () => { blockAllState = !blockAllState; await saveRules(); showToast(blockAllState ? "All apps locked" : "Downtime lock off"); };
+    btnTamperGuard.onclick = async () => { tamperGuardState = !tamperGuardState; await saveRules(); showToast(tamperGuardState ? "Settings & Uninstall Guard ON" : "Settings Guard OFF"); };
 
-    // Site Blocker
-    function cleanDomain(raw) {
-      return raw.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].split("?")[0];
-    }
+    function cleanDomain(raw) { return raw.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].split("?")[0]; }
     document.getElementById("btnAddBlockedSite").onclick = async () => {
       const inp = document.getElementById("siteBlockInput");
       const dom = cleanDomain(inp.value);
       if (!dom || !dom.includes(".")) return showToast("Enter a valid domain like youtube.com", true);
-      blockedSitesSet.add(dom);
-      inp.value = "";
-      await saveRules();
-      showToast(`Blocked ${dom}`);
+      blockedSitesSet.add(dom); inp.value = ""; await saveRules(); showToast(`Blocked ${dom}`);
     };
     function renderBlockedSites() {
       blockedSitesChips.innerHTML = "";
-      if (blockedSitesSet.size === 0) {
-        blockedSitesChips.innerHTML = '<span style="font-size:11px;color:var(--muted);">No websites blocked yet.</span>';
-        return;
-      }
+      if (blockedSitesSet.size === 0) { blockedSitesChips.innerHTML = '<span style="font-size:11px;color:var(--muted);">No websites blocked yet.</span>'; return; }
       blockedSitesSet.forEach((site) => {
         const chip = document.createElement("span");
         chip.className = "site-chip mono";
         chip.innerHTML = `${escapeHtml(site)} <button title="Remove">✕</button>`;
-        chip.querySelector("button").onclick = async () => {
-          blockedSitesSet.delete(site);
-          await saveRules();
-        };
+        chip.querySelector("button").onclick = async () => { blockedSitesSet.delete(site); await saveRules(); };
         blockedSitesChips.appendChild(chip);
       });
     }
     document.getElementById("btnClearWebLog").onclick = async () => {
       if (!selectedDeviceId) return;
       const snap = await getDocs(collection(db, "devices", selectedDeviceId, "browserHistory"));
-      const batch = writeBatch(db);
-      snap.forEach((d) => batch.delete(d.ref));
-      await batch.commit();
+      const batch = writeBatch(db); snap.forEach((d) => batch.delete(d.ref)); await batch.commit();
       showToast("Browser history cleared");
     };
 
@@ -1015,11 +1166,7 @@
         const btn = document.createElement("button");
         btn.className = `toggle-pill ${isBlocked ? "blocked" : "allowed"}`;
         btn.textContent = isBlocked ? "BLOCKED" : "ALLOW";
-        btn.onclick = async () => {
-          if (blockedSet.has(a.packageName)) blockedSet.delete(a.packageName);
-          else blockedSet.add(a.packageName);
-          await saveRules();
-        };
+        btn.onclick = async () => { if (blockedSet.has(a.packageName)) blockedSet.delete(a.packageName); else blockedSet.add(a.packageName); await saveRules(); };
         row.appendChild(btn);
         appsList.appendChild(row);
       });
@@ -1027,6 +1174,8 @@
 
     // Tabs
     const tabs = {
+      photos: [document.getElementById("tabPhotos"), document.getElementById("photosPane")],
+      calls: [document.getElementById("tabCalls"), document.getElementById("callsPane")],
       apps: [document.getElementById("tabApps"), document.getElementById("appsPane")],
       web: [document.getElementById("tabWeb"), document.getElementById("webPane")],
       usage: [document.getElementById("tabUsage"), document.getElementById("usagePane")],
@@ -1041,7 +1190,7 @@
       });
       monitorModal.classList.remove("hidden");
     }
-    document.getElementById("btnWebGuard").onclick = () => openMonitorTab("web");
+    document.getElementById("btnPhotosCalls").onclick = () => openMonitorTab("photos");
     document.getElementById("btnSecurity").onclick = () => openMonitorTab("security");
     Object.keys(tabs).forEach((k) => { tabs[k][0].onclick = () => openMonitorTab(k); });
     document.getElementById("btnCloseMonitor").onclick = () => monitorModal.classList.add("hidden");
@@ -1049,24 +1198,17 @@
     document.getElementById("btnClearNotifs").onclick = async () => {
       if (!selectedDeviceId) return;
       const snap = await getDocs(collection(db, "devices", selectedDeviceId, "notifications"));
-      const batch = writeBatch(db);
-      snap.forEach((d) => batch.delete(d.ref));
-      await batch.commit();
+      const batch = writeBatch(db); snap.forEach((d) => batch.delete(d.ref)); await batch.commit();
       showToast("Notifications cleared");
     };
 
-    // Security Controls (Remote Lock, Lost Mode, PIN, Safe Zone, Siren)
-    document.getElementById("btnLockNow").onclick = async () => {
-      await sendCommand("LOCK_NOW");
-      showToast("Remote Lock sent to phone");
-    };
+    // Security Controls
+    document.getElementById("btnLockNow").onclick = async () => { await sendCommand("LOCK_NOW"); showToast("Remote Lock sent to phone"); };
     document.getElementById("btnEnableLost").onclick = async () => {
       if (!selectedDeviceId) return;
       const message = lostMsgInput.value.trim() || "This device is locked by Garudspy. Please contact the owner immediately.";
       const phone = lostPhoneInput.value.trim();
-      await setDoc(doc(db, "devices", selectedDeviceId, "control", "lostMode"), {
-        active: true, message, phone, updatedAt: Date.now()
-      });
+      await setDoc(doc(db, "devices", selectedDeviceId, "control", "lostMode"), { active: true, message, phone, updatedAt: Date.now() });
       await sendCommand("ENABLE_LOST_MODE", { message, phone });
       showToast("Lost Mode activated on phone");
     };
