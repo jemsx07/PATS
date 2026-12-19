@@ -7,7 +7,6 @@ const express = require("express");
 const app = express();
 app.use(express.json());
 
-// Allow Netlify dashboard and local testing
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -16,7 +15,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// 5-minute cache for Metered TURN credentials
 let cachedIceServers = [];
 let iceCacheExpiresAt = 0;
 
@@ -63,10 +61,7 @@ async function fetchMeteredIceServers() {
   const apiKey = (process.env.METERED_API_KEY || "").trim();
 
   if (!domain || !apiKey) return [];
-
-  if (cachedIceServers.length > 0 && Date.now() < iceCacheExpiresAt) {
-    return cachedIceServers;
-  }
+  if (cachedIceServers.length > 0 && Date.now() < iceCacheExpiresAt) return cachedIceServers;
 
   try {
     const url = `https://${domain}/api/v1/turn/credentials?apiKey=${encodeURIComponent(apiKey)}`;
@@ -86,12 +81,11 @@ async function fetchMeteredIceServers() {
   } catch (err) {
     console.error("Metered TURN fetch failed:", err.message);
   }
-
   return [];
 }
 
 app.get("/", (req, res) => {
-  res.json({ status: "ok", service: "PATS Backend" });
+  res.json({ status: "ok", service: "Garudspy Backend" });
 });
 
 app.get("/health", (req, res) => {
@@ -112,5 +106,5 @@ app.get("/api/config", async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`PATS backend running on port ${PORT}`);
+  console.log(`Garudspy backend running on port ${PORT}`);
 });
