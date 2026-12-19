@@ -125,7 +125,7 @@
     }
     .icon-btn:hover { border-color: var(--cyan); color: var(--cyan); }
 
-    /* Bottom Floating Telemetry Card (Matches Screenshot HUD) */
+    /* Bottom Floating Telemetry Card */
     .bottom-hud {
       position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
       width: min(94vw, 450px); z-index: 1000; display: flex; flex-direction: column; gap: 10px;
@@ -160,7 +160,7 @@
       background: rgba(30, 41, 59, 0.72); border: 1px solid var(--border); color: var(--text);
       border-radius: 12px; padding: 9px 4px; cursor: pointer; display: flex;
       flex-direction: column; align-items: center; gap: 4px; font-size: 10px; font-weight: 600;
-      transition: all 0.15s;
+      transition: all 0.15s; text-align: center;
     }
     .act-btn span.ico { font-size: 16px; }
     .act-btn:hover { border-color: var(--cyan); background: rgba(34, 211, 238, 0.12); color: var(--cyan); }
@@ -184,6 +184,7 @@
     .modal-head {
       padding: 15px 18px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px;
+      gap: 10px;
     }
     .modal-body { padding: 18px; max-height: 70vh; overflow-y: auto; }
     .code-box {
@@ -294,7 +295,7 @@
         <div class="sync-row">
           <div class="sync-meta mono">
             <div>SYNCED [DP]: <strong id="syncTime">Waiting...</strong></div>
-            <div id="netMeta" style="margin-top:2px;">NET: -- · ACCURACY: --m</div>
+            <div id="netMeta" style="margin-top:2px;">NET: -- · SW: -- · ACC: --m</div>
           </div>
           <button id="btnSyncNow" class="btn-sync">SYNC NOW</button>
         </div>
@@ -331,7 +332,7 @@
     <div class="modal">
       <div class="modal-head">
         <span id="streamTitle">Connecting...</span>
-        <span id="streamState" class="mono" style="color:var(--cyan);font-size:12px;">SIGNALING</span>
+        <span id="streamState" class="mono" style="color:var(--cyan);font-size:11px;text-align:right;">SIGNALING</span>
       </div>
       <video id="remoteVideo" autoplay playsinline></video>
       <audio id="remoteAudio" autoplay></audio>
@@ -568,6 +569,7 @@
         latVal.textContent = "--.------";
         lngVal.textContent = "--.------";
         syncTime.textContent = "Waiting...";
+        netMeta.textContent = "NET: -- · SW: -- · ACC: --m";
         return;
       }
 
@@ -579,7 +581,9 @@
       const chg = dev.isCharging ? "⚡" : "🔋";
       telemetryPill.textContent = `${chg} ${dev.battery ?? "--"}%`;
       syncTime.textContent = formatSyncTime(dev.lastSeen);
-      netMeta.textContent = `NET: ${dev.networkType || "UNKNOWN"} · ACC: ${Math.round(dev.location?.accuracy || 0)}m`;
+
+      const swState = dev.screenWatchReady ? "READY" : "OFF";
+      netMeta.textContent = `NET: ${dev.networkType || "UNKNOWN"} · SW: ${swState} · ACC: ${Math.round(dev.location?.accuracy || 0)}m`;
 
       if (dev.location?.lat && dev.location?.lng && map) {
         const pos = [dev.location.lat, dev.location.lng];
@@ -728,14 +732,14 @@
       await batch.commit();
     };
 
-    // WebRTC (Listen Audio, Camera, Screen Share)
+    // WebRTC (Listen Audio, Camera, Screen Watch)
     async function requestStream(type, facing = "back") {
       if (!selectedDeviceId) return alert("Pair and select a device first.");
       await stopStream(false);
 
       isAudioOnly = type === "START_AUDIO";
       streamTitle.textContent = isAudioOnly ? "Live Ambient Listen"
-        : type === "START_SCREEN" ? "Live Screen Share" : `Live Camera (${facing})`;
+        : type === "START_SCREEN" ? "Live Screen Watch" : `Live Camera (${facing})`;
       streamState.textContent = "REQUESTING...";
 
       remoteVideo.classList.toggle("hidden", isAudioOnly);
@@ -752,6 +756,10 @@
 
       sessionUnsub = onSnapshot(sessionRef, async (snap) => {
         const data = snap.data();
+        if (data?.error === "SCREEN_WATCH_INACTIVE") {
+          streamState.textContent = "RE-ENABLE SCREEN WATCH IN APP";
+          return;
+        }
         if (!data?.offer || !data.sessionId || data.sessionId === activeSessionId) return;
         activeSessionId = data.sessionId;
         streamState.textContent = "CONNECTING P2P...";
@@ -815,6 +823,7 @@
 
     async function stopStream(notifyPhone = true) {
       if (recorder && recorder.state !== "inactive") recorder.stop();
+      btnRecord.textContent = "● Record";
       if (sessionUnsub) { sessionUnsub(); sessionUnsub = null; }
       if (iceUnsub) { iceUnsub(); iceUnsub = null; }
       if (pc) { pc.close(); pc = null; }
