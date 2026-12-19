@@ -16,7 +16,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// Simple 5-minute cache for Metered TURN credentials
+// 5-minute cache for Metered TURN credentials
 let cachedIceServers = [];
 let iceCacheExpiresAt = 0;
 
@@ -29,6 +29,33 @@ function normalizeMeteredDomain(raw) {
     domain = `${domain}.metered.live`;
   }
   return domain;
+}
+
+function resolveFirebaseConfig() {
+  const storageBucket = (process.env.FIREBASE_STORAGE_BUCKET || "").trim();
+  const inferredProjectId = storageBucket
+    .replace(/^gs:\/\//i, "")
+    .replace(/\.(firebasestorage\.app|appspot\.com)$/i, "");
+
+  const projectId = (process.env.FIREBASE_PROJECT_ID || inferredProjectId || "").trim();
+  const authDomain = (
+    process.env.FIREBASE_AUTH_DOMAIN ||
+    (projectId ? `${projectId}.firebaseapp.com` : "")
+  ).trim();
+  const messagingSenderId = (
+    process.env.FIREBASE_MESSAGING_SENDER_ID ||
+    process.env.FIREBASE_SENDER_ID ||
+    ""
+  ).trim();
+
+  return {
+    apiKey: (process.env.FIREBASE_API_KEY || "").trim(),
+    authDomain,
+    projectId,
+    storageBucket,
+    messagingSenderId,
+    appId: (process.env.FIREBASE_APP_ID || "").trim(),
+  };
 }
 
 async function fetchMeteredIceServers() {
@@ -72,15 +99,13 @@ app.get("/health", (req, res) => {
 });
 
 app.get("/api/config", async (req, res) => {
-  const iceServers = await fetchMeteredIceServers();
+  const [firebaseConfig, iceServers] = await Promise.all([
+    Promise.resolve(resolveFirebaseConfig()),
+    fetchMeteredIceServers(),
+  ]);
 
   res.json({
-    apiKey: process.env.FIREBASE_API_KEY || "",
-    authDomain: process.env.FIREBASE_AUTH_DOMAIN || "",
-    projectId: process.env.FIREBASE_PROJECT_ID || "",
-    storageBucket: process.env.FIREBASE_STORAGE_BUCKET || "",
-    messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || "",
-    appId: process.env.FIREBASE_APP_ID || "",
+    ...firebaseConfig,
     iceServers,
   });
 });
