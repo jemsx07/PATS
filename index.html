@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PATS — Command & Parental Dashboard</title>
+  <title>PATS — Parental Control & Live Command</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,8 +14,8 @@
   <style>
     :root {
       --bg: #070b14;
-      --glass: rgba(15, 23, 42, 0.84);
-      --glass-strong: rgba(11, 17, 32, 0.94);
+      --glass: rgba(15, 23, 42, 0.86);
+      --glass-strong: rgba(11, 17, 32, 0.95);
       --border: rgba(148, 163, 184, 0.16);
       --cyan: #22d3ee;
       --cyan-glow: rgba(34, 211, 238, 0.35);
@@ -49,36 +49,34 @@
       color: var(--cyan); background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.25);
       padding: 6px 12px; border-radius: 999px; margin-bottom: 16px;
     }
-    .auth-card h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 6px; }
+    .auth-card h1 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
     .auth-card p { color: var(--muted); font-size: 14px; margin-bottom: 22px; }
     .input {
-      width: 100%; padding: 13px 15px; margin-bottom: 12px; border-radius: 12px;
+      width: 100%; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px;
       border: 1px solid var(--border); background: rgba(15, 23, 42, 0.9); color: var(--text);
-      font-size: 14px; outline: none; transition: border-color 0.15s;
+      font-size: 14px; outline: none;
     }
     .input:focus { border-color: var(--cyan); }
     .btn {
-      padding: 11px 16px; border: none; border-radius: 12px; font-weight: 700;
+      padding: 10px 15px; border: none; border-radius: 12px; font-weight: 700;
       cursor: pointer; font-size: 13px; transition: all 0.15s; display: inline-flex;
-      align-items: center; justify-content: center; gap: 7px; white-space: nowrap;
+      align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
     }
     .btn:active { transform: scale(0.97); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-cyan { background: var(--cyan); color: #04131c; box-shadow: 0 0 20px var(--cyan-glow); }
+    .btn-cyan { background: var(--cyan); color: #04131c; box-shadow: 0 0 18px var(--cyan-glow); }
     .btn-glass { background: rgba(30, 41, 59, 0.85); color: var(--text); border: 1px solid var(--border); }
-    .btn-glass:hover { border-color: rgba(34, 211, 238, 0.45); }
-    .btn-green { background: var(--green); color: #031f16; }
     .btn-red { background: var(--red); color: #fff; }
+    .btn-amber { background: var(--amber); color: #1c1002; }
     .auth-actions { display: flex; gap: 10px; margin-top: 8px; }
     .auth-actions .btn { flex: 1; }
     #authError { color: #f87171; font-size: 13px; margin-top: 14px; min-height: 18px; }
 
-    /* Dashboard & Fullscreen Map */
+    /* Dashboard & Map */
     #dashView { height: 100dvh; width: 100vw; position: relative; overflow: hidden; }
     #map { position: absolute; inset: 0; z-index: 1; background: #070b14; }
     .leaflet-control-attribution { display: none; }
 
-    /* Pulsing Radar Pin */
     .radar-pin { position: relative; width: 28px; height: 28px; }
     .radar-core {
       position: absolute; top: 50%; left: 50%; width: 12px; height: 12px;
@@ -94,7 +92,7 @@
       100% { transform: scale(2.4); opacity: 0; }
     }
 
-    /* Floating Top HUD */
+    /* Top HUD */
     .top-hud {
       position: absolute; top: 14px; left: 14px; right: 14px; z-index: 1000;
       display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
@@ -102,12 +100,13 @@
     }
     .hud-left, .hud-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: auto; }
     .status-pill {
-      display: inline-flex; align-items: center; gap: 9px; padding: 9px 14px;
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px;
       background: var(--glass); backdrop-filter: blur(14px);
       border: 1px solid var(--border); border-radius: 12px;
-      font-size: 12px; letter-spacing: 0.7px; font-weight: 700;
+      font-size: 11px; letter-spacing: 0.7px; font-weight: 700;
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
     }
+    .status-pill.alert { border-color: var(--red); color: #fca5a5; background: rgba(127, 29, 29, 0.85); }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
     .dot.online { background: var(--green); box-shadow: 0 0 10px var(--green); animation: blink 1.8s infinite; }
     @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
@@ -118,54 +117,54 @@
       font-size: 13px; font-weight: 600; outline: none; max-width: 185px;
     }
     .icon-btn {
-      width: 40px; height: 40px; border-radius: 12px; background: var(--glass);
+      width: 39px; height: 39px; border-radius: 12px; background: var(--glass);
       backdrop-filter: blur(14px); border: 1px solid var(--border); color: var(--text);
       display: flex; align-items: center; justify-content: center; cursor: pointer;
-      font-size: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      font-size: 16px;
     }
     .icon-btn:hover { border-color: var(--cyan); color: var(--cyan); }
 
-    /* Bottom Floating Telemetry Card */
+    /* Bottom Telemetry Card */
     .bottom-hud {
-      position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
-      width: min(94vw, 450px); z-index: 1000; display: flex; flex-direction: column; gap: 10px;
+      position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+      width: min(94vw, 460px); z-index: 1000; display: flex; flex-direction: column; gap: 8px;
     }
     .telemetry-card {
       background: var(--glass-strong); backdrop-filter: blur(18px);
-      border: 1px solid var(--border); border-radius: 22px; padding: 16px;
+      border: 1px solid var(--border); border-radius: 22px; padding: 15px;
       box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
     }
-    .coord-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .coord-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 11px; }
     .coord-box {
       background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.14);
-      border-radius: 14px; padding: 11px 13px;
+      border-radius: 14px; padding: 10px 12px;
     }
-    .coord-label { font-size: 10px; letter-spacing: 1.2px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
-    .coord-val { font-size: 17px; font-weight: 700; color: var(--cyan); letter-spacing: 0.4px; }
+    .coord-label { font-size: 10px; letter-spacing: 1.2px; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
+    .coord-val { font-size: 16px; font-weight: 700; color: var(--cyan); }
 
     .sync-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+      padding-bottom: 11px; margin-bottom: 11px; border-bottom: 1px solid var(--border);
     }
     .sync-meta { font-size: 11px; color: var(--muted); line-height: 1.45; }
-    .sync-meta strong { color: var(--text); font-weight: 600; }
+    .sync-meta strong { color: var(--text); }
     .btn-sync {
       background: var(--cyan); color: #04131c; border: none; border-radius: 12px;
-      padding: 10px 18px; font-weight: 800; font-size: 12px; letter-spacing: 0.6px;
-      cursor: pointer; box-shadow: 0 0 18px var(--cyan-glow);
+      padding: 10px 16px; font-weight: 800; font-size: 12px; cursor: pointer;
+      box-shadow: 0 0 18px var(--cyan-glow);
     }
 
-    .action-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+    .action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
     .act-btn {
       background: rgba(30, 41, 59, 0.72); border: 1px solid var(--border); color: var(--text);
-      border-radius: 12px; padding: 9px 4px; cursor: pointer; display: flex;
-      flex-direction: column; align-items: center; gap: 4px; font-size: 10px; font-weight: 600;
-      transition: all 0.15s; text-align: center;
+      border-radius: 12px; padding: 9px 6px; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700;
+      transition: all 0.15s;
     }
-    .act-btn span.ico { font-size: 16px; }
     .act-btn:hover { border-color: var(--cyan); background: rgba(34, 211, 238, 0.12); color: var(--cyan); }
-    .act-btn.listen { border-color: rgba(16, 185, 129, 0.4); color: #34d399; }
-    .act-btn.monitor { border-color: rgba(245, 158, 11, 0.4); color: #fbbf24; }
+    .act-btn.sw { border-color: rgba(34, 211, 238, 0.45); color: var(--cyan); }
+    .act-btn.listen { border-color: rgba(16, 185, 129, 0.45); color: #34d399; }
+    .act-btn.guard { border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
 
     .credit {
       text-align: center; font-size: 10px; letter-spacing: 3px; color: rgba(34, 211, 238, 0.75);
@@ -174,53 +173,70 @@
 
     /* Modals */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.8); backdrop-filter: blur(6px);
-      display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px;
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 14px;
     }
     .modal {
       background: #0f172a; border: 1px solid var(--border); border-radius: 20px;
-      width: 100%; max-width: 440px; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+      width: 100%; max-width: 450px; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,0.7);
     }
     .modal-head {
-      padding: 15px 18px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px;
-      gap: 10px;
+      padding: 14px 18px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; gap: 8px;
     }
-    .modal-body { padding: 18px; max-height: 70vh; overflow-y: auto; }
+    .modal-body { padding: 16px; max-height: 72vh; overflow-y: auto; }
     .code-box {
       font-size: 38px; font-weight: 800; letter-spacing: 8px; color: var(--cyan); text-align: center;
       background: #070b14; border: 1px dashed var(--cyan); border-radius: 14px; padding: 16px; margin: 16px 0;
     }
 
-    /* Video & Audio Visualizer */
+    /* Screen Watch & Video */
+    .screen-stage {
+      background: #020617; min-height: 360px; max-height: 68vh; display: flex;
+      align-items: center; justify-content: center; position: relative;
+    }
+    #screenWatchImg { max-width: 100%; max-height: 68vh; object-fit: contain; display: block; }
+    #screenWatchMsg { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
     video { width: 100%; max-height: 62vh; background: #000; object-fit: contain; display: block; }
+
     .audio-stage {
-      height: 190px; background: radial-gradient(circle at center, rgba(16, 185, 129, 0.16), #070b14 70%);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+      height: 180px; background: radial-gradient(circle at center, rgba(16, 185, 129, 0.16), #070b14 70%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
     }
-    .eq-bars { display: flex; align-items: flex-end; gap: 6px; height: 48px; }
-    .eq-bar {
-      width: 6px; background: var(--green); border-radius: 99px;
-      animation: eq 0.9s ease-in-out infinite alternate;
-    }
+    .eq-bars { display: flex; align-items: flex-end; gap: 6px; height: 44px; }
+    .eq-bar { width: 6px; background: var(--green); border-radius: 99px; animation: eq 0.9s ease-in-out infinite alternate; }
     .eq-bar:nth-child(2) { animation-delay: 0.15s; }
     .eq-bar:nth-child(3) { animation-delay: 0.3s; }
     .eq-bar:nth-child(4) { animation-delay: 0.45s; }
     .eq-bar:nth-child(5) { animation-delay: 0.2s; }
-    @keyframes eq { from { height: 10px; opacity: 0.45; } to { height: 46px; opacity: 1; } }
+    @keyframes eq { from { height: 10px; opacity: 0.45; } to { height: 42px; opacity: 1; } }
 
     .stream-controls {
-      padding: 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+      padding: 13px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
       background: #0b1120; border-top: 1px solid var(--border);
     }
 
-    /* Parental Monitor Tabs */
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    /* Tabs, App Blocker & Monitor */
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
     .tab-btn {
-      flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--border);
-      background: rgba(30, 41, 59, 0.5); color: var(--muted); font-weight: 700; font-size: 12px; cursor: pointer;
+      padding: 8px 4px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.5); color: var(--muted); font-weight: 700; font-size: 11px; cursor: pointer;
     }
     .tab-btn.active { background: rgba(34, 211, 238, 0.14); border-color: var(--cyan); color: var(--cyan); }
+
+    .app-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 8px;
+    }
+    .app-name { font-size: 13px; font-weight: 600; }
+    .app-pkg { font-size: 10px; color: var(--muted); }
+    .toggle-pill {
+      padding: 6px 12px; border-radius: 999px; border: none; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .toggle-pill.allowed { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .toggle-pill.blocked { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+
     .usage-item { margin-bottom: 12px; }
     .usage-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
     .usage-bar-bg { height: 7px; border-radius: 99px; background: #1e293b; overflow: hidden; }
@@ -228,11 +244,11 @@
 
     .notif-card {
       background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border); border-radius: 12px;
-      padding: 11px 13px; margin-bottom: 9px;
+      padding: 10px 12px; margin-bottom: 8px;
     }
-    .notif-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--cyan); font-weight: 700; margin-bottom: 4px; }
-    .notif-title { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
-    .notif-text { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .notif-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--cyan); font-weight: 700; margin-bottom: 3px; }
+    .notif-title { font-size: 13px; font-weight: 700; }
+    .notif-text { font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -240,9 +256,9 @@
   <!-- Login / Register -->
   <section id="authView">
     <div class="auth-card">
-      <div class="auth-badge mono">● PATS // COMMAND NODE</div>
-      <h1>Welcome Back</h1>
-      <p>Sign in to track devices, listen live, and review parental activity.</p>
+      <div class="auth-badge mono">● PATS // FAMILY GUARD</div>
+      <h1>Parent Command</h1>
+      <p>Live Screen Watch, App Blocker, Location, Camera &amp; Ambient Listen.</p>
       <input id="emailInput" class="input" type="email" placeholder="Email address" />
       <input id="passwordInput" class="input" type="password" placeholder="Password (min 6 chars)" />
       <div class="auth-actions">
@@ -257,10 +273,9 @@
   <section id="dashView" class="hidden">
     <div id="map"></div>
 
-    <!-- Floating Top HUD -->
     <div class="top-hud">
       <div class="hud-left">
-        <div class="status-pill mono">
+        <div id="statusPill" class="status-pill mono">
           <span id="statusDot" class="dot"></span>
           <span id="statusLabel">STANDBY : NO_NODE</span>
         </div>
@@ -268,6 +283,7 @@
           <option value="">No devices paired</option>
         </select>
         <div id="telemetryPill" class="status-pill mono" style="color:var(--cyan);">⚡ --%</div>
+        <div id="geoAlertPill" class="status-pill alert mono hidden">⚠ OUTSIDE SAFE ZONE</div>
       </div>
 
       <div class="hud-right">
@@ -278,7 +294,6 @@
       </div>
     </div>
 
-    <!-- Floating Bottom Telemetry Card -->
     <div class="bottom-hud">
       <div class="telemetry-card">
         <div class="coord-grid">
@@ -301,38 +316,57 @@
         </div>
 
         <div class="action-grid">
-          <button id="btnListen" class="act-btn listen"><span class="ico">🎙</span>Listen</button>
-          <button id="btnBackCam" class="act-btn"><span class="ico">📷</span>Back</button>
-          <button id="btnFrontCam" class="act-btn"><span class="ico">🤳</span>Front</button>
-          <button id="btnScreen" class="act-btn"><span class="ico">🖥</span>Screen Watch</button>
-          <button id="btnMonitor" class="act-btn monitor"><span class="ico">🛡</span>Monitor</button>
+          <button id="btnScreenWatch" class="act-btn sw">🖥 Screen Watch</button>
+          <button id="btnListen" class="act-btn listen">🎙 Listen</button>
+          <button id="btnBackCam" class="act-btn">📷 Back Cam</button>
+          <button id="btnFrontCam" class="act-btn">🤳 Front Cam</button>
+          <button id="btnBlocker" class="act-btn guard">🚫 App Blocker</button>
+          <button id="btnMonitor" class="act-btn guard">🛡 Activity</button>
         </div>
       </div>
       <div class="credit mono">DESIGNED BY JAIMIN PARMAR</div>
     </div>
   </section>
 
-  <!-- Pair Device Modal -->
+  <!-- Pair Modal -->
   <div id="pairModal" class="modal-backdrop hidden">
     <div class="modal">
       <div class="modal-head">
-        <span>Pair New Android Node</span>
+        <span>Bind Child Android Device</span>
         <button id="btnClosePairX" class="icon-btn" style="width:30px;height:30px;font-size:13px;">✕</button>
       </div>
       <div class="modal-body" style="text-align:center;">
-        <p style="color:var(--muted);font-size:13px;">Enter this 6-digit pairing code in the <strong>PATS Companion</strong> app.</p>
+        <p style="color:var(--muted);font-size:13px;">Enter this 6-digit pairing code in the <strong>PATS Guard</strong> app.</p>
         <div id="pairCodeText" class="code-box mono">------</div>
         <button id="btnClosePair" class="btn btn-glass" style="width:100%;">Done</button>
       </div>
     </div>
   </div>
 
-  <!-- Live Stream / Listen Modal -->
+  <!-- Always-On Screen Watch Modal -->
+  <div id="screenWatchModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <span>Live Screen Watch</span>
+        <span id="swStatusText" class="mono" style="color:var(--cyan);font-size:11px;">STARTING...</span>
+      </div>
+      <div class="screen-stage">
+        <img id="screenWatchImg" class="hidden" alt="Live screen" />
+        <div id="screenWatchMsg" class="mono">Connecting to phone Screen Watch engine...</div>
+      </div>
+      <div class="stream-controls">
+        <button id="btnSwSnap" class="btn btn-cyan">Snapshot</button>
+        <button id="btnCloseSw" class="btn btn-red">Stop Watching</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Camera / Audio WebRTC Modal -->
   <div id="streamModal" class="modal-backdrop hidden">
     <div class="modal">
       <div class="modal-head">
         <span id="streamTitle">Connecting...</span>
-        <span id="streamState" class="mono" style="color:var(--cyan);font-size:11px;text-align:right;">SIGNALING</span>
+        <span id="streamState" class="mono" style="color:var(--cyan);font-size:11px;">SIGNALING</span>
       </div>
       <video id="remoteVideo" autoplay playsinline></video>
       <audio id="remoteAudio" autoplay></audio>
@@ -341,7 +375,7 @@
           <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
           <div class="eq-bar"></div><div class="eq-bar"></div>
         </div>
-        <div class="mono" style="font-size:12px;color:#34d399;">AMBIENT AUDIO LIVE</div>
+        <div class="mono" style="font-size:12px;color:#34d399;">ONE-WAY AMBIENT AUDIO</div>
       </div>
       <div class="stream-controls">
         <button id="btnMute" class="btn btn-glass">Unmute</button>
@@ -352,31 +386,75 @@
     </div>
   </div>
 
-  <!-- Parental Monitoring Modal -->
+  <!-- Parental Control & Activity Modal -->
   <div id="monitorModal" class="modal-backdrop hidden">
     <div class="modal">
       <div class="modal-head">
-        <span>Parental Activity Monitor</span>
+        <span>Parental Control Suite</span>
         <button id="btnCloseMonitor" class="icon-btn" style="width:30px;height:30px;font-size:13px;">✕</button>
       </div>
       <div class="modal-body">
         <div class="tabs">
-          <button id="tabUsage" class="tab-btn active">App Usage (Today)</button>
-          <button id="tabNotifs" class="tab-btn">Notifications</button>
+          <button id="tabBlocker" class="tab-btn active">Blocker</button>
+          <button id="tabUsage" class="tab-btn">Usage</button>
+          <button id="tabNotifs" class="tab-btn">Alerts</button>
+          <button id="tabSafety" class="tab-btn">Safety</button>
         </div>
 
-        <div id="usagePane">
+        <!-- App Blocker Pane -->
+        <div id="blockerPane">
+          <div class="app-row" style="border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.08);">
+            <div>
+              <div class="app-name" style="color:#fca5a5;">Block All Apps (Downtime)</div>
+              <div class="app-pkg">Locks out all non-system apps immediately</div>
+            </div>
+            <button id="btnBlockAll" class="toggle-pill allowed">OFF</button>
+          </div>
+          <input id="appSearch" class="input" type="text" placeholder="Search installed apps..." style="margin:8px 0 10px;" />
+          <div id="appsList" style="font-size:13px;color:var(--muted);">Tap SYNC NOW to load installed apps from the phone.</div>
+        </div>
+
+        <!-- Usage Pane -->
+        <div id="usagePane" class="hidden">
           <div id="usageSummary" class="mono" style="font-size:12px;color:var(--cyan);margin-bottom:12px;">Total Screen Time: --</div>
-          <div id="usageList" style="font-size:13px;color:var(--muted);">Tap SYNC NOW to pull today's app usage from the phone.</div>
+          <div id="usageList" style="font-size:13px;color:var(--muted);">Tap SYNC NOW to pull today's app usage.</div>
         </div>
 
+        <!-- Notifications Pane -->
         <div id="notifsPane" class="hidden">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <span class="mono" style="font-size:11px;color:var(--muted);">LATEST 30 ALERTS</span>
+            <span class="mono" style="font-size:11px;color:var(--muted);">LATEST 30 NOTIFICATIONS</span>
             <button id="btnClearNotifs" class="btn btn-glass" style="padding:5px 10px;font-size:11px;">Clear All</button>
           </div>
           <div id="notifsList" style="font-size:13px;color:var(--muted);">No mirrored notifications yet.</div>
         </div>
+
+        <!-- Safety (Geofence + Loud Siren) Pane -->
+        <div id="safetyPane" class="hidden">
+          <div class="app-row" style="flex-direction:column;align-items:stretch;gap:10px;">
+            <div>
+              <div class="app-name">Safe Zone (Geofence)</div>
+              <div id="geoStatusInfo" class="app-pkg">No Safe Zone set.</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <input id="geoRadiusInput" class="input" type="number" value="250" min="50" max="5000" style="margin:0;flex:1;" placeholder="Radius (m)" />
+              <button id="btnSetGeo" class="btn btn-cyan">Set Here</button>
+              <button id="btnClearGeo" class="btn btn-glass">Clear</button>
+            </div>
+          </div>
+
+          <div class="app-row" style="margin-top:10px;">
+            <div>
+              <div class="app-name">Remote Loud Siren</div>
+              <div class="app-pkg">Rings at max volume even on silent</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button id="btnSiren" class="btn btn-amber" style="padding:7px 11px;font-size:11px;">Ring</button>
+              <button id="btnStopSiren" class="btn btn-glass" style="padding:7px 11px;font-size:11px;">Stop</button>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
   </div>
@@ -394,7 +472,7 @@
 
     const BACKEND_URL = "https://pats-m1at.onrender.com";
 
-    // UI Elements
+    // UI Refs
     const authView = document.getElementById("authView");
     const dashView = document.getElementById("dashView");
     const emailInput = document.getElementById("emailInput");
@@ -406,6 +484,7 @@
     const statusDot = document.getElementById("statusDot");
     const statusLabel = document.getElementById("statusLabel");
     const telemetryPill = document.getElementById("telemetryPill");
+    const geoAlertPill = document.getElementById("geoAlertPill");
     const latVal = document.getElementById("latVal");
     const lngVal = document.getElementById("lngVal");
     const syncTime = document.getElementById("syncTime");
@@ -413,6 +492,11 @@
 
     const pairModal = document.getElementById("pairModal");
     const pairCodeText = document.getElementById("pairCodeText");
+    const screenWatchModal = document.getElementById("screenWatchModal");
+    const swStatusText = document.getElementById("swStatusText");
+    const screenWatchImg = document.getElementById("screenWatchImg");
+    const screenWatchMsg = document.getElementById("screenWatchMsg");
+
     const streamModal = document.getElementById("streamModal");
     const streamTitle = document.getElementById("streamTitle");
     const streamState = document.getElementById("streamState");
@@ -424,20 +508,22 @@
     const btnRecord = document.getElementById("btnRecord");
 
     const monitorModal = document.getElementById("monitorModal");
-    const tabUsage = document.getElementById("tabUsage");
-    const tabNotifs = document.getElementById("tabNotifs");
-    const usagePane = document.getElementById("usagePane");
-    const notifsPane = document.getElementById("notifsPane");
+    const appsList = document.getElementById("appsList");
+    const appSearch = document.getElementById("appSearch");
+    const btnBlockAll = document.getElementById("btnBlockAll");
     const usageSummary = document.getElementById("usageSummary");
     const usageList = document.getElementById("usageList");
     const notifsList = document.getElementById("notifsList");
+    const geoStatusInfo = document.getElementById("geoStatusInfo");
 
-    // Fetch Firebase Config from Render
+    // Fetch Firebase & optional TURN config from Render
     let firebaseConfig;
+    let extraIceServers = [];
     try {
       const res = await fetch(`${BACKEND_URL}/api/config`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       firebaseConfig = await res.json();
+      if (Array.isArray(firebaseConfig.iceServers)) extraIceServers = firebaseConfig.iceServers;
       if (!firebaseConfig.apiKey) throw new Error("Missing Firebase config on Render");
       authError.textContent = "";
       btnLogin.disabled = false;
@@ -455,21 +541,26 @@
     let currentUser = null;
     let devicesMap = new Map();
     let selectedDeviceId = "";
-    let devicesUnsub = null;
-    let usageUnsub = null;
-    let notifsUnsub = null;
+    let devicesUnsub = null, usageUnsub = null, notifsUnsub = null, appsUnsub = null, rulesUnsub = null;
+    let installedApps = [];
+    let blockedSet = new Set();
+    let blockAllState = false;
 
-    // Map & Layers
-    let map, marker, accuracyCircle, trailLine, currentLayer;
+    // Screen Watch state
+    let swFrameUnsub = null;
+    let swHeartbeatTimer = null;
+
+    // Map & Geofence
+    let map, marker, accuracyCircle, trailLine, currentLayer, geoCircle;
     let trailCoords = [];
     let layerIndex = 0;
     const mapLayers = [
-      { name: "Satellite", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" },
-      { name: "Dark", url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" },
-      { name: "Street", url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" }
+      { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" },
+      { url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" },
+      { url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" }
     ];
 
-    // WebRTC & Recorder
+    // WebRTC
     let pc = null, sessionUnsub = null, iceUnsub = null, activeSessionId = null;
     let isAudioOnly = false, recorder = null, recordedChunks = [];
 
@@ -494,6 +585,7 @@
         initMap();
         listenDevices(user.uid);
       } else {
+        stopScreenWatch();
         stopStream(false);
         cleanupDeviceSubListeners();
         if (devicesUnsub) devicesUnsub();
@@ -521,6 +613,14 @@
       return new Date(ts).toLocaleString("en-GB", {
         day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true
       });
+    }
+
+    function distanceMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = (v) => (v * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
     function listenDevices(parentUid) {
@@ -570,10 +670,11 @@
         lngVal.textContent = "--.------";
         syncTime.textContent = "Waiting...";
         netMeta.textContent = "NET: -- · SW: -- · ACC: --m";
+        geoAlertPill.classList.add("hidden");
         return;
       }
 
-      const isRecent = dev.lastSeen && (Date.now() - dev.lastSeen < 65000);
+      const isRecent = dev.lastSeen && (Date.now() - dev.lastSeen < 70000);
       const online = Boolean(dev.online && isRecent);
       statusDot.className = online ? "dot online" : "dot";
       statusLabel.textContent = online ? "SYSTEM_ACTIVE : TRACKING_NODE" : "NODE_IDLE : STANDBY";
@@ -582,13 +683,31 @@
       telemetryPill.textContent = `${chg} ${dev.battery ?? "--"}%`;
       syncTime.textContent = formatSyncTime(dev.lastSeen);
 
-      const swState = dev.screenWatchReady ? "READY" : "OFF";
+      const swState = dev.accessibilityReady || dev.screenWatchReady ? "READY" : "OFF";
       netMeta.textContent = `NET: ${dev.networkType || "UNKNOWN"} · SW: ${swState} · ACC: ${Math.round(dev.location?.accuracy || 0)}m`;
+
+      // Geofence visualization & alert
+      if (geoCircle) { map.removeLayer(geoCircle); geoCircle = null; }
+      if (dev.safeZone?.lat && dev.safeZone?.lng && map) {
+        geoCircle = L.circle([dev.safeZone.lat, dev.safeZone.lng], {
+          radius: dev.safeZone.radius || 250, color: "#10b981", fillOpacity: 0.1, weight: 2, dashArray: "6 6"
+        }).addTo(map);
+        geoStatusInfo.textContent = `Active: ${dev.safeZone.radius}m radius around ${dev.safeZone.lat.toFixed(4)}, ${dev.safeZone.lng.toFixed(4)}`;
+      } else {
+        geoStatusInfo.textContent = "No Safe Zone set.";
+      }
 
       if (dev.location?.lat && dev.location?.lng && map) {
         const pos = [dev.location.lat, dev.location.lng];
         latVal.textContent = dev.location.lat.toFixed(6);
         lngVal.textContent = dev.location.lng.toFixed(6);
+
+        if (dev.safeZone?.lat) {
+          const dist = distanceMeters(pos[0], pos[1], dev.safeZone.lat, dev.safeZone.lng);
+          geoAlertPill.classList.toggle("hidden", dist <= (dev.safeZone.radius || 250));
+        } else {
+          geoAlertPill.classList.add("hidden");
+        }
 
         if (!marker) {
           const radarIcon = L.divIcon({
@@ -622,18 +741,22 @@
       if (dev?.location?.lat) map.setView([dev.location.lat, dev.location.lng], 18);
     };
 
-    // SYNC NOW Command
     document.getElementById("btnSyncNow").onclick = async () => {
       if (!selectedDeviceId) return alert("Pair a device first.");
       const btn = document.getElementById("btnSyncNow");
       btn.textContent = "SYNCING...";
-      await setDoc(doc(db, "devices", selectedDeviceId, "control", "command"), {
-        type: "SYNC_NOW", timestamp: Date.now()
-      });
+      await sendCommand("SYNC_NOW");
       setTimeout(() => (btn.textContent = "SYNC NOW"), 1500);
     };
 
-    // Pairing Code
+    async function sendCommand(type, extra = {}) {
+      if (!selectedDeviceId) return;
+      await setDoc(doc(db, "devices", selectedDeviceId, "control", "command"), {
+        type, ...extra, timestamp: Date.now()
+      });
+    }
+
+    // Pairing
     document.getElementById("btnOpenPair").onclick = async () => {
       if (!currentUser) return;
       const code = Math.floor(100000 + Math.random() * 900000).toString();
@@ -645,21 +768,98 @@
     document.getElementById("btnClosePair").onclick = closePair;
     document.getElementById("btnClosePairX").onclick = closePair;
 
-    // Parental Monitor Listeners (Usage + Notifications)
+    // Always-On Screen Watch (Firestore Live Frames via AccessibilityService)
+    async function startScreenWatch() {
+      if (!selectedDeviceId) return alert("Pair a device first.");
+      stopScreenWatch(false);
+      screenWatchImg.classList.add("hidden");
+      screenWatchMsg.classList.remove("hidden");
+      screenWatchMsg.textContent = "Requesting live screen frames...";
+      swStatusText.textContent = "CONNECTING...";
+      screenWatchModal.classList.remove("hidden");
+
+      const ctrlRef = doc(db, "devices", selectedDeviceId, "control", "screenWatch");
+      const ping = () => setDoc(ctrlRef, { active: true, heartbeat: Date.now() }).catch(() => {});
+      await ping();
+      swHeartbeatTimer = setInterval(ping, 8000);
+
+      swFrameUnsub = onSnapshot(doc(db, "devices", selectedDeviceId, "screenwatch", "live"), (snap) => {
+        const d = snap.data();
+        if (!d) return;
+        if (d.status === "SECURE_WINDOW") {
+          swStatusText.textContent = "PROTECTED APP";
+          screenWatchMsg.textContent = "Child opened a protected/banking screen.";
+          screenWatchMsg.classList.remove("hidden");
+          return;
+        }
+        if (d.status === "SCREEN_OFF_OR_LOCKED") {
+          swStatusText.textContent = "SCREEN LOCKED";
+          screenWatchMsg.textContent = "Phone screen is currently off or locked.";
+          screenWatchMsg.classList.remove("hidden");
+          return;
+        }
+        if (d.image) {
+          screenWatchImg.src = `data:image/jpeg;base64,${d.image}`;
+          screenWatchImg.classList.remove("hidden");
+          screenWatchMsg.classList.add("hidden");
+          swStatusText.textContent = `LIVE · ${new Date(d.timestamp).toLocaleTimeString()}`;
+        }
+      });
+    }
+
+    async function stopScreenWatch(notify = true) {
+      if (swHeartbeatTimer) { clearInterval(swHeartbeatTimer); swHeartbeatTimer = null; }
+      if (swFrameUnsub) { swFrameUnsub(); swFrameUnsub = null; }
+      screenWatchModal.classList.add("hidden");
+      if (notify && selectedDeviceId) {
+        await setDoc(doc(db, "devices", selectedDeviceId, "control", "screenWatch"), {
+          active: false, heartbeat: Date.now()
+        }).catch(() => {});
+      }
+    }
+
+    document.getElementById("btnScreenWatch").onclick = startScreenWatch;
+    document.getElementById("btnCloseSw").onclick = () => stopScreenWatch(true);
+    document.getElementById("btnSwSnap").onclick = () => {
+      if (!screenWatchImg.src) return;
+      const a = document.createElement("a");
+      a.href = screenWatchImg.src;
+      a.download = `pats-screen-${Date.now()}.jpg`;
+      a.click();
+    };
+    window.addEventListener("beforeunload", () => {
+      if (swHeartbeatTimer) stopScreenWatch(true);
+    });
+
+    // Parental Listeners (Blocker, Usage, Notifications)
     function cleanupDeviceSubListeners() {
-      if (usageUnsub) { usageUnsub(); usageUnsub = null; }
-      if (notifsUnsub) { notifsUnsub(); notifsUnsub = null; }
+      [usageUnsub, notifsUnsub, appsUnsub, rulesUnsub].forEach((u) => { if (u) u(); });
+      usageUnsub = notifsUnsub = appsUnsub = rulesUnsub = null;
     }
 
     function bindParentalListeners(deviceId) {
       cleanupDeviceSubListeners();
       if (!deviceId) return;
 
+      appsUnsub = onSnapshot(doc(db, "devices", deviceId, "telemetry", "installedApps"), (snap) => {
+        installedApps = snap.data()?.apps || [];
+        renderAppsList();
+      });
+
+      rulesUnsub = onSnapshot(doc(db, "devices", deviceId, "control", "rules"), (snap) => {
+        const d = snap.data() || {};
+        blockAllState = Boolean(d.blockAll);
+        blockedSet = new Set(d.blockedPackages || []);
+        btnBlockAll.textContent = blockAllState ? "ON (LOCKED)" : "OFF";
+        btnBlockAll.className = `toggle-pill ${blockAllState ? "blocked" : "allowed"}`;
+        renderAppsList();
+      });
+
       usageUnsub = onSnapshot(doc(db, "devices", deviceId, "telemetry", "usage"), (snap) => {
         const data = snap.data();
         if (!data?.apps?.length) {
           usageSummary.textContent = "Total Screen Time: --";
-          usageList.textContent = "Grant Usage Access on the phone and tap SYNC NOW.";
+          usageList.textContent = "Grant App Usage access and tap SYNC NOW.";
           return;
         }
         const hrs = Math.floor(data.totalMinutes / 60);
@@ -679,24 +879,17 @@
         `).join("");
       });
 
-      const nq = query(
-        collection(db, "devices", deviceId, "notifications"),
-        orderBy("timestamp", "desc"),
-        limit(30)
-      );
+      const nq = query(collection(db, "devices", deviceId, "notifications"), orderBy("timestamp", "desc"), limit(30));
       notifsUnsub = onSnapshot(nq, (snap) => {
         if (snap.empty) {
-          notifsList.textContent = "No mirrored notifications yet. Enable Notification Access in PATS.";
+          notifsList.textContent = "No mirrored notifications yet.";
           return;
         }
         notifsList.innerHTML = snap.docs.map((d) => {
           const n = d.data();
           return `
             <div class="notif-card">
-              <div class="notif-head">
-                <span>${escapeHtml(n.app || n.packageName || "App")}</span>
-                <span class="mono">${formatSyncTime(n.timestamp)}</span>
-              </div>
+              <div class="notif-head"><span>${escapeHtml(n.app || "App")}</span><span class="mono">${formatSyncTime(n.timestamp)}</span></div>
               <div class="notif-title">${escapeHtml(n.title || "")}</div>
               <div class="notif-text">${escapeHtml(n.text || "")}</div>
             </div>
@@ -705,25 +898,75 @@
       });
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+    async function saveRules() {
+      if (!selectedDeviceId) return;
+      await setDoc(doc(db, "devices", selectedDeviceId, "control", "rules"), {
+        blockAll: blockAllState,
+        blockedPackages: Array.from(blockedSet),
+        updatedAt: Date.now()
+      });
     }
 
-    document.getElementById("btnMonitor").onclick = () => {
+    btnBlockAll.onclick = async () => {
+      blockAllState = !blockAllState;
+      await saveRules();
+    };
+
+    appSearch.oninput = renderAppsList;
+
+    function renderAppsList() {
+      if (!installedApps.length) {
+        appsList.textContent = "Tap SYNC NOW on the map to load installed apps.";
+        return;
+      }
+      const term = appSearch.value.trim().toLowerCase();
+      const filtered = installedApps.filter((a) =>
+        a.appName.toLowerCase().includes(term) || a.packageName.toLowerCase().includes(term)
+      );
+      appsList.innerHTML = "";
+      filtered.forEach((a) => {
+        const isBlocked = blockedSet.has(a.packageName);
+        const row = document.createElement("div");
+        row.className = "app-row";
+        row.innerHTML = `
+          <div>
+            <div class="app-name">${escapeHtml(a.appName)}</div>
+            <div class="app-pkg mono">${escapeHtml(a.packageName)}</div>
+          </div>
+        `;
+        const btn = document.createElement("button");
+        btn.className = `toggle-pill ${isBlocked ? "blocked" : "allowed"}`;
+        btn.textContent = isBlocked ? "BLOCKED" : "ALLOW";
+        btn.onclick = async () => {
+          if (blockedSet.has(a.packageName)) blockedSet.delete(a.packageName);
+          else blockedSet.add(a.packageName);
+          await saveRules();
+        };
+        row.appendChild(btn);
+        appsList.appendChild(row);
+      });
+    }
+
+    // Tabs switching
+    const tabs = {
+      blocker: [document.getElementById("tabBlocker"), document.getElementById("blockerPane")],
+      usage: [document.getElementById("tabUsage"), document.getElementById("usagePane")],
+      notifs: [document.getElementById("tabNotifs"), document.getElementById("notifsPane")],
+      safety: [document.getElementById("tabSafety"), document.getElementById("safetyPane")]
+    };
+    function openMonitorTab(key) {
       if (!selectedDeviceId) return alert("Pair a device first.");
+      Object.entries(tabs).forEach(([k, [btn, pane]]) => {
+        btn.classList.toggle("active", k === key);
+        pane.classList.toggle("hidden", k !== key);
+      });
       monitorModal.classList.remove("hidden");
-    };
+    }
+    document.getElementById("btnBlocker").onclick = () => openMonitorTab("blocker");
+    document.getElementById("btnMonitor").onclick = () => openMonitorTab("usage");
+    Object.keys(tabs).forEach((k) => { tabs[k][0].onclick = () => openMonitorTab(k); });
     document.getElementById("btnCloseMonitor").onclick = () => monitorModal.classList.add("hidden");
-    tabUsage.onclick = () => {
-      tabUsage.classList.add("active"); tabNotifs.classList.remove("active");
-      usagePane.classList.remove("hidden"); notifsPane.classList.add("hidden");
-    };
-    tabNotifs.onclick = () => {
-      tabNotifs.classList.add("active"); tabUsage.classList.remove("active");
-      notifsPane.classList.remove("hidden"); usagePane.classList.add("hidden");
-    };
+
     document.getElementById("btnClearNotifs").onclick = async () => {
       if (!selectedDeviceId) return;
       const snap = await getDocs(collection(db, "devices", selectedDeviceId, "notifications"));
@@ -732,14 +975,35 @@
       await batch.commit();
     };
 
-    // WebRTC (Listen Audio, Camera, Screen Watch)
+    // Safe Zone & Siren
+    document.getElementById("btnSetGeo").onclick = async () => {
+      const dev = devicesMap.get(selectedDeviceId);
+      if (!dev?.location?.lat) return alert("Wait for GPS coordinates first.");
+      const radius = Math.max(50, Number(document.getElementById("geoRadiusInput").value) || 250);
+      await setDoc(doc(db, "devices", selectedDeviceId), {
+        safeZone: { lat: dev.location.lat, lng: dev.location.lng, radius }
+      }, { merge: true });
+    };
+    document.getElementById("btnClearGeo").onclick = async () => {
+      if (!selectedDeviceId) return;
+      await setDoc(doc(db, "devices", selectedDeviceId), { safeZone: null }, { merge: true });
+    };
+    document.getElementById("btnSiren").onclick = () => sendCommand("RING_SIREN");
+    document.getElementById("btnStopSiren").onclick = () => sendCommand("STOP_SIREN");
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // WebRTC (Camera & One-Way Audio)
     async function requestStream(type, facing = "back") {
       if (!selectedDeviceId) return alert("Pair and select a device first.");
       await stopStream(false);
 
       isAudioOnly = type === "START_AUDIO";
-      streamTitle.textContent = isAudioOnly ? "Live Ambient Listen"
-        : type === "START_SCREEN" ? "Live Screen Watch" : `Live Camera (${facing})`;
+      streamTitle.textContent = isAudioOnly ? "One-Way Ambient Listen" : `Live Camera (${facing})`;
       streamState.textContent = "REQUESTING...";
 
       remoteVideo.classList.toggle("hidden", isAudioOnly);
@@ -750,14 +1014,12 @@
       const sessionRef = doc(db, "devices", selectedDeviceId, "webrtc", "session");
       await deleteDoc(sessionRef).catch(() => {});
 
-      await setDoc(doc(db, "devices", selectedDeviceId, "control", "command"), {
-        type, facing, timestamp: Date.now()
-      });
+      await sendCommand(type, { facing, iceServers: extraIceServers });
 
       sessionUnsub = onSnapshot(sessionRef, async (snap) => {
         const data = snap.data();
-        if (data?.error === "SCREEN_WATCH_INACTIVE") {
-          streamState.textContent = "RE-ENABLE SCREEN WATCH IN APP";
+        if (data?.error) {
+          streamState.textContent = data.error;
           return;
         }
         if (!data?.offer || !data.sessionId || data.sessionId === activeSessionId) return;
@@ -767,7 +1029,9 @@
         pc = new RTCPeerConnection({
           iceServers: [
             { urls: "stun:stun.l.google.com:19302" },
-            { urls: "stun:stun1.l.google.com:19302" }
+            { urls: "stun:stun1.l.google.com:19302" },
+            { urls: "stun:stun.cloudflare.com:3478" },
+            ...extraIceServers
           ]
         });
 
@@ -831,18 +1095,12 @@
       remoteVideo.srcObject = null;
       remoteAudio.srcObject = null;
       streamModal.classList.add("hidden");
-
-      if (notifyPhone && selectedDeviceId) {
-        await setDoc(doc(db, "devices", selectedDeviceId, "control", "command"), {
-          type: "STOP_STREAM", timestamp: Date.now()
-        }).catch(() => {});
-      }
+      if (notifyPhone && selectedDeviceId) await sendCommand("STOP_STREAM").catch(() => {});
     }
 
     document.getElementById("btnListen").onclick = () => requestStream("START_AUDIO");
     document.getElementById("btnBackCam").onclick = () => requestStream("START_CAMERA", "back");
     document.getElementById("btnFrontCam").onclick = () => requestStream("START_CAMERA", "front");
-    document.getElementById("btnScreen").onclick = () => requestStream("START_SCREEN");
     document.getElementById("btnCloseStream").onclick = () => stopStream(true);
 
     btnMute.onclick = () => {
