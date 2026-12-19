@@ -114,7 +114,7 @@
     .hud-select {
       background: var(--glass); backdrop-filter: blur(14px); color: var(--text);
       border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px;
-      font-size: 13px; font-weight: 600; outline: none; max-width: 185px;
+      font-size: 13px; font-weight: 600; outline: none; max-width: 225px;
     }
     .icon-btn {
       width: 39px; height: 39px; border-radius: 12px; background: var(--glass);
@@ -123,6 +123,7 @@
       font-size: 16px;
     }
     .icon-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .icon-btn.danger:hover { border-color: var(--red); color: #fca5a5; }
 
     /* Bottom Telemetry Card */
     .bottom-hud {
@@ -282,12 +283,13 @@
         <select id="deviceSelect" class="hud-select">
           <option value="">No devices paired</option>
         </select>
+        <button id="btnDeleteDev" class="icon-btn danger" title="Remove Selected Device">🗑</button>
         <div id="telemetryPill" class="status-pill mono" style="color:var(--cyan);">⚡ --%</div>
         <div id="geoAlertPill" class="status-pill alert mono hidden">⚠ OUTSIDE SAFE ZONE</div>
       </div>
 
       <div class="hud-right">
-        <button id="btnLayer" class="icon-btn" title="Switch Map Layer">🗂</button>
+        <button id="btnLayer" class="icon-btn" title="Switch Satellite / Street">🗂</button>
         <button id="btnCenter" class="icon-btn" title="Locate Device">◎</button>
         <button id="btnOpenPair" class="btn btn-cyan" style="padding:9px 13px;">+ Pair</button>
         <button id="btnLogout" class="icon-btn" title="Logout">⏻</button>
@@ -366,7 +368,7 @@
     <div class="modal">
       <div class="modal-head">
         <span id="streamTitle">Connecting...</span>
-        <span id="streamState" class="mono" style="color:var(--cyan);font-size:11px;">SIGNALING</span>
+        <span id="streamState" class="mono" style="color:var(--cyan);font-size:11px;text-align:right;">SIGNALING</span>
       </div>
       <video id="remoteVideo" autoplay playsinline></video>
       <audio id="remoteAudio" autoplay></audio>
@@ -401,7 +403,6 @@
           <button id="tabSafety" class="tab-btn">Safety</button>
         </div>
 
-        <!-- App Blocker Pane -->
         <div id="blockerPane">
           <div class="app-row" style="border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.08);">
             <div>
@@ -414,13 +415,11 @@
           <div id="appsList" style="font-size:13px;color:var(--muted);">Tap SYNC NOW to load installed apps from the phone.</div>
         </div>
 
-        <!-- Usage Pane -->
         <div id="usagePane" class="hidden">
           <div id="usageSummary" class="mono" style="font-size:12px;color:var(--cyan);margin-bottom:12px;">Total Screen Time: --</div>
           <div id="usageList" style="font-size:13px;color:var(--muted);">Tap SYNC NOW to pull today's app usage.</div>
         </div>
 
-        <!-- Notifications Pane -->
         <div id="notifsPane" class="hidden">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
             <span class="mono" style="font-size:11px;color:var(--muted);">LATEST 30 NOTIFICATIONS</span>
@@ -429,7 +428,6 @@
           <div id="notifsList" style="font-size:13px;color:var(--muted);">No mirrored notifications yet.</div>
         </div>
 
-        <!-- Safety (Geofence + Loud Siren) Pane -->
         <div id="safetyPane" class="hidden">
           <div class="app-row" style="flex-direction:column;align-items:stretch;gap:10px;">
             <div>
@@ -516,7 +514,7 @@
     const notifsList = document.getElementById("notifsList");
     const geoStatusInfo = document.getElementById("geoStatusInfo");
 
-    // Fetch Firebase & optional TURN config from Render
+    // Fetch Firebase & TURN config from Render
     let firebaseConfig;
     let extraIceServers = [];
     try {
@@ -550,14 +548,13 @@
     let swFrameUnsub = null;
     let swHeartbeatTimer = null;
 
-    // Map & Geofence
+    // Map & Geofence (No API-key layers)
     let map, marker, accuracyCircle, trailLine, currentLayer, geoCircle;
     let trailCoords = [];
     let layerIndex = 0;
     const mapLayers = [
-      { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" },
-      { url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" },
-      { url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" }
+      { name: "Satellite", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" },
+      { name: "Street", url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" }
     ];
 
     // WebRTC
@@ -585,7 +582,7 @@
         initMap();
         listenDevices(user.uid);
       } else {
-        stopScreenWatch();
+        stopScreenWatch(false);
         stopStream(false);
         cleanupDeviceSubListeners();
         if (devicesUnsub) devicesUnsub();
@@ -615,6 +612,10 @@
       });
     }
 
+    function isDeviceOnline(dev) {
+      return Boolean(dev?.online && dev?.lastSeen && (Date.now() - dev.lastSeen < 70000));
+    }
+
     function distanceMeters(lat1, lng1, lat2, lng2) {
       const R = 6371000;
       const toRad = (v) => (v * Math.PI) / 180;
@@ -627,37 +628,71 @@
       if (devicesUnsub) devicesUnsub();
       const q = query(collection(db, "devices"), where("parentUid", "==", parentUid));
       devicesUnsub = onSnapshot(q, (snap) => {
+        const list = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+
+        // Sort online devices first, then most recently active
+        list.sort((a, b) => {
+          const ao = isDeviceOnline(a) ? 1 : 0;
+          const bo = isDeviceOnline(b) ? 1 : 0;
+          if (ao !== bo) return bo - ao;
+          return (b.lastSeen || b.pairedAt || 0) - (a.lastSeen || a.pairedAt || 0);
+        });
+
         devicesMap.clear();
-        snap.forEach((d) => devicesMap.set(d.id, { id: d.id, ...d.data() }));
+        list.forEach((dev) => devicesMap.set(dev.id, dev));
 
         const prevId = selectedDeviceId;
         deviceSelect.innerHTML = "";
-        if (devicesMap.size === 0) {
+        if (list.length === 0) {
           deviceSelect.innerHTML = '<option value="">No devices paired</option>';
           selectedDeviceId = "";
           cleanupDeviceSubListeners();
+          clearMapOverlays();
           updateDeviceUI();
           return;
         }
-        devicesMap.forEach((dev, id) => {
+
+        list.forEach((dev) => {
           const opt = document.createElement("option");
-          opt.value = id;
-          opt.textContent = dev.deviceName || id;
+          opt.value = dev.id;
+          const badge = isDeviceOnline(dev) ? "🟢" : "🔴";
+          const shortId = dev.id.slice(-4);
+          opt.textContent = `${badge} ${dev.deviceName || "Android"} · ${shortId}`;
           deviceSelect.appendChild(opt);
         });
-        selectedDeviceId = devicesMap.has(prevId) ? prevId : devicesMap.keys().next().value;
+
+        selectedDeviceId = devicesMap.has(prevId) ? prevId : list[0].id;
         deviceSelect.value = selectedDeviceId;
         if (selectedDeviceId !== prevId) bindParentalListeners(selectedDeviceId);
         updateDeviceUI();
       });
     }
 
-    deviceSelect.onchange = () => {
-      selectedDeviceId = deviceSelect.value;
+    function clearMapOverlays() {
+      if (!map) return;
+      if (marker) { map.removeLayer(marker); marker = null; }
+      if (accuracyCircle) { map.removeLayer(accuracyCircle); accuracyCircle = null; }
+      if (geoCircle) { map.removeLayer(geoCircle); geoCircle = null; }
       trailCoords = [];
       if (trailLine) trailLine.setLatLngs([]);
+    }
+
+    deviceSelect.onchange = () => {
+      selectedDeviceId = deviceSelect.value;
+      clearMapOverlays();
       bindParentalListeners(selectedDeviceId);
       updateDeviceUI(true);
+    };
+
+    document.getElementById("btnDeleteDev").onclick = async () => {
+      if (!selectedDeviceId) return;
+      const dev = devicesMap.get(selectedDeviceId);
+      const label = `${dev?.deviceName || "Device"} (${selectedDeviceId.slice(-4)})`;
+      if (!confirm(`Remove ${label} from your dashboard?`)) return;
+      await deleteDoc(doc(db, "devices", selectedDeviceId));
+      selectedDeviceId = "";
+      clearMapOverlays();
     };
 
     function updateDeviceUI(forcePan = false) {
@@ -674,8 +709,7 @@
         return;
       }
 
-      const isRecent = dev.lastSeen && (Date.now() - dev.lastSeen < 70000);
-      const online = Boolean(dev.online && isRecent);
+      const online = isDeviceOnline(dev);
       statusDot.className = online ? "dot online" : "dot";
       statusLabel.textContent = online ? "SYSTEM_ACTIVE : TRACKING_NODE" : "NODE_IDLE : STANDBY";
 
@@ -686,7 +720,6 @@
       const swState = dev.accessibilityReady || dev.screenWatchReady ? "READY" : "OFF";
       netMeta.textContent = `NET: ${dev.networkType || "UNKNOWN"} · SW: ${swState} · ACC: ${Math.round(dev.location?.accuracy || 0)}m`;
 
-      // Geofence visualization & alert
       if (geoCircle) { map.removeLayer(geoCircle); geoCircle = null; }
       if (dev.safeZone?.lat && dev.safeZone?.lng && map) {
         geoCircle = L.circle([dev.safeZone.lat, dev.safeZone.lng], {
@@ -768,7 +801,7 @@
     document.getElementById("btnClosePair").onclick = closePair;
     document.getElementById("btnClosePairX").onclick = closePair;
 
-    // Always-On Screen Watch (Firestore Live Frames via AccessibilityService)
+    // Always-On Screen Watch
     async function startScreenWatch() {
       if (!selectedDeviceId) return alert("Pair a device first.");
       stopScreenWatch(false);
@@ -831,7 +864,7 @@
       if (swHeartbeatTimer) stopScreenWatch(true);
     });
 
-    // Parental Listeners (Blocker, Usage, Notifications)
+    // Parental Listeners
     function cleanupDeviceSubListeners() {
       [usageUnsub, notifsUnsub, appsUnsub, rulesUnsub].forEach((u) => { if (u) u(); });
       usageUnsub = notifsUnsub = appsUnsub = rulesUnsub = null;
@@ -1039,9 +1072,12 @@
           const stream = event.streams[0];
           if (isAudioOnly) {
             remoteAudio.srcObject = stream;
+            remoteAudio.volume = 1.0;
             remoteAudio.muted = false;
             btnMute.textContent = "Mute";
-            remoteAudio.play().catch(() => {});
+            remoteAudio.play().catch(() => {
+              btnMute.textContent = "Tap to Unmute";
+            });
           } else {
             remoteVideo.srcObject = stream;
             remoteVideo.muted = true;
@@ -1052,7 +1088,15 @@
         };
 
         pc.oniceconnectionstatechange = () => {
-          if (pc) streamState.textContent = pc.iceConnectionState.toUpperCase();
+          if (!pc) return;
+          const st = pc.iceConnectionState;
+          if (st === "failed" || st === "disconnected") {
+            streamState.textContent = extraIceServers.length === 0
+              ? "BLOCKED BY NAT · ADD TURN"
+              : st.toUpperCase();
+          } else {
+            streamState.textContent = st.toUpperCase();
+          }
         };
 
         pc.onicecandidate = (event) => {
@@ -1106,6 +1150,7 @@
     btnMute.onclick = () => {
       const el = isAudioOnly ? remoteAudio : remoteVideo;
       el.muted = !el.muted;
+      el.play().catch(() => {});
       btnMute.textContent = el.muted ? "Unmute" : "Mute";
     };
 
