@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Garudspy — Command Console</title>
-  
+
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="/icon-192.png" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
@@ -113,7 +113,7 @@
     }
     @keyframes radarPulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2.4); opacity: 0; } }
 
-    /* Top Bar */
+    /* Top Bar (Desktop) */
     .top-hud {
       position: absolute; top: 16px; left: 16px; right: 16px; z-index: 1000;
       display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none;
@@ -142,20 +142,23 @@
     .icon-btn.danger:hover { border-color: var(--rose); color: #fda4af; }
     .icon-btn.sm { width: 32px; height: 32px; border-radius: 9px; background: var(--elevated); }
 
-    /* Bottom Pro Dock */
+    /* Bottom Pro Dock (Desktop) */
     .bottom-hud {
-      position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+      position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
       width: min(94vw, 600px); z-index: 1000; display: flex; flex-direction: column; gap: 6px;
     }
     .dock-card {
       background: var(--surface); backdrop-filter: blur(20px); border: 1px solid var(--border);
       border-radius: 22px; padding: 16px; box-shadow: 0 20px 56px rgba(0, 0, 0, 0.65);
     }
+    .dock-handle { display: none; }
+
     .dock-top {
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
       padding-bottom: 13px; margin-bottom: 13px; border-bottom: 1px solid var(--border);
     }
     .coords-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .dock-btns { display: flex; align-items: center; gap: 8px; }
     .coord-chip {
       background: var(--elevated); border: 1px solid var(--border); border-radius: 11px;
       padding: 7px 11px; display: flex; flex-direction: column; gap: 2px; min-width: 112px;
@@ -174,9 +177,8 @@
     }
     .m-badge.ok { border-color: rgba(16, 185, 129, 0.35); color: var(--green); background: rgba(16, 185, 129, 0.1); }
 
-    /* 4x2 Separate Action Tiles */
+    /* 4x2 Action Grid */
     .action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    @media (max-width: 560px) { .action-grid { grid-template-columns: repeat(2, 1fr); } }
     .tile-btn {
       background: var(--elevated); border: 1px solid var(--border); color: var(--text);
       border-radius: 13px; padding: 11px 10px; cursor: pointer; display: flex; align-items: center;
@@ -307,6 +309,96 @@
     .log-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--blue-soft); font-weight: 600; margin-bottom: 4px; }
     .badge-red { background: rgba(244, 63, 94, 0.2); color: #fda4af; padding: 2px 6px; border-radius: 6px; font-size: 10px; margin-left: 6px; }
     .empty-state { padding: 28px 16px; text-align: center; color: var(--sub); font-size: 13px; }
+
+    /* Mobile Responsive Layout (Laptop View Untouched) */
+    @media (max-width: 640px) {
+      #toast { top: 108px; font-size: 12px; padding: 9px 14px; }
+
+      /* Clean 2-Row Top HUD */
+      .top-hud {
+        top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px;
+        flex-wrap: wrap; justify-content: flex-start; gap: 6px;
+      }
+      .hud-group { display: contents; }
+      .top-hud > .hud-group > * { pointer-events: auto; }
+
+      #statusPill { order: 1; padding: 7px 10px; font-size: 11px; border-radius: 10px; }
+      #telemetryPill { order: 2; padding: 7px 10px; font-size: 11px; border-radius: 10px; }
+      #btnLayer { order: 3; margin-left: auto; width: 34px; height: 34px; border-radius: 10px; }
+      #btnCenter { order: 4; width: 34px; height: 34px; border-radius: 10px; }
+      #btnLogout { order: 5; width: 34px; height: 34px; border-radius: 10px; }
+
+      #deviceSelect {
+        order: 6; flex: 1 1 130px; max-width: none; min-width: 0;
+        padding: 8px 10px; font-size: 12px; border-radius: 10px;
+      }
+      #btnDeleteDev { order: 7; width: 34px; height: 34px; border-radius: 10px; }
+      #btnInstallApp { order: 8; padding: 7px 9px; font-size: 11px; border-radius: 10px; }
+      #btnOpenPair { order: 9; padding: 8px 11px; font-size: 11px; border-radius: 10px; }
+      #geoAlertPill { order: 10; flex-basis: 100%; justify-content: center; padding: 6px 10px; font-size: 11px; }
+
+      /* Compact Collapsible Bottom Dock */
+      .bottom-hud {
+        width: calc(100vw - 20px);
+        bottom: max(10px, env(safe-area-inset-bottom));
+        gap: 4px;
+      }
+      .dock-card { padding: 8px 12px 12px; border-radius: 18px; }
+
+      .dock-handle {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        width: 100%; background: none; border: none; color: var(--sub);
+        padding: 2px 0 8px; cursor: pointer; font-size: 10px; font-weight: 600; letter-spacing: 0.4px;
+      }
+      .handle-bar {
+        width: 34px; height: 4px; border-radius: 99px; background: var(--border);
+      }
+
+      .dock-top {
+        flex-direction: column; align-items: stretch; gap: 7px;
+        padding-bottom: 10px; margin-bottom: 9px;
+      }
+      .coords-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+      .coord-chip { min-width: 0; padding: 6px 10px; border-radius: 10px; }
+      .coord-lbl { font-size: 8.5px; }
+      .coord-val { font-size: 12.5px; }
+
+      .dock-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+      .dock-btns .btn { width: 100%; padding: 8px 10px; font-size: 12px; }
+
+      .dock-meta { gap: 5px; margin-bottom: 10px; font-size: 10.5px; }
+      .meta-badges { gap: 4px; width: 100%; }
+      .m-badge { font-size: 9.5px; padding: 2px 7px; }
+
+      /* Compact 4x2 Icon-Tile Grid (Saves ~50% Vertical Height) */
+      .action-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .tile-btn {
+        flex-direction: column; align-items: center; justify-content: center; text-align: center;
+        padding: 8px 4px; gap: 5px; font-size: 10px; line-height: 1.15; border-radius: 11px;
+      }
+      .tile-ico { width: 28px; height: 28px; border-radius: 8px; }
+
+      /* Collapsed State */
+      .dock-card.collapsed .dock-meta,
+      .dock-card.collapsed .action-grid { display: none; }
+      .dock-card.collapsed .dock-top { padding-bottom: 0; margin-bottom: 0; border-bottom: none; }
+
+      .credit { font-size: 9px; letter-spacing: 1.4px; }
+
+      /* Mobile Modals */
+      .modal-backdrop { padding: 8px; }
+      .modal, .modal.wide { width: 96vw; max-height: 92dvh; border-radius: 16px; }
+      .modal-head { padding: 12px 14px; font-size: 14px; }
+      .modal-body { padding: 12px; }
+      .stage { min-height: 240px; }
+      #screenWatchImg, #remoteVideo { max-height: 60dvh; }
+      .tabs { gap: 4px; margin-bottom: 12px; }
+      .tab-btn { font-size: 10.5px; padding: 8px 3px; }
+      .photo-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .photo-card img { height: 120px; }
+      .card-row { padding: 11px 12px; gap: 8px; }
+      .stream-bar { padding: 10px 12px; gap: 6px; }
+    }
   </style>
 </head>
 <body>
@@ -341,7 +433,7 @@
 
     <div class="top-hud">
       <div class="hud-group">
-        <div class="pill">
+        <div id="statusPill" class="pill">
           <span id="statusDot" class="dot"></span>
           <span id="statusLabel">Standby</span>
         </div>
@@ -360,6 +452,7 @@
         <button id="btnCenter" class="icon-btn" title="Recenter Map">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
         </button>
+        <button id="btnInstallApp" class="btn btn-ghost btn-sm hidden">Install App</button>
         <button id="btnOpenPair" class="btn btn-primary btn-sm">+ Pair Device</button>
         <button id="btnLogout" class="icon-btn" title="Sign Out">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -369,7 +462,12 @@
 
     <!-- Bottom Command Dock -->
     <div class="bottom-hud">
-      <div class="dock-card">
+      <div id="dockCard" class="dock-card">
+        <button id="btnDockToggle" class="dock-handle" type="button" aria-label="Toggle Controls">
+          <span class="handle-bar"></span>
+          <span id="dockToggleLabel">Hide Controls</span>
+        </button>
+
         <div class="dock-top">
           <div class="coords-wrap">
             <div class="coord-chip">
@@ -380,9 +478,11 @@
               <span class="coord-lbl">LONGITUDE</span>
               <span id="lngVal" class="coord-val mono">--.------</span>
             </div>
-            <button id="btnOpenMaps" class="btn btn-ghost btn-sm" title="Open in Google Maps">Maps ↗</button>
           </div>
-          <button id="btnSyncNow" class="btn btn-primary btn-sm">Sync Now</button>
+          <div class="dock-btns">
+            <button id="btnOpenMaps" class="btn btn-ghost btn-sm" title="Open in Google Maps">Maps ↗</button>
+            <button id="btnSyncNow" class="btn btn-primary btn-sm">Sync Now</button>
+          </div>
         </div>
 
         <div class="dock-meta">
@@ -715,6 +815,46 @@
       const el = document.getElementById(id);
       if (el) el.classList.toggle("full");
     };
+
+    const dockCard = document.getElementById("dockCard");
+    const btnDockToggle = document.getElementById("btnDockToggle");
+    const dockToggleLabel = document.getElementById("dockToggleLabel");
+    if (btnDockToggle && dockCard) {
+      btnDockToggle.addEventListener("click", () => {
+        const isCollapsed = dockCard.classList.toggle("collapsed");
+        if (dockToggleLabel) dockToggleLabel.textContent = isCollapsed ? "Show Controls" : "Hide Controls";
+      });
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+    let deferredInstallPrompt = null;
+    const btnInstallApp = document.getElementById("btnInstallApp");
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (btnInstallApp) btnInstallApp.classList.remove("hidden");
+    });
+
+    if (btnInstallApp) {
+      btnInstallApp.addEventListener("click", async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        btnInstallApp.classList.add("hidden");
+      });
+    }
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      if (btnInstallApp) btnInstallApp.classList.add("hidden");
+    });
   </script>
 
   <script type="module">
