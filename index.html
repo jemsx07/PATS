@@ -3,569 +3,701 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Garudspy — Parental Control & Anti-Theft Command</title>
+  <title>Garudspy — Command Console</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <style>
     :root {
-      --bg: #070b14; --glass: rgba(15, 23, 42, 0.86); --glass-strong: rgba(11, 17, 32, 0.96);
-      --border: rgba(148, 163, 184, 0.16); --cyan: #22d3ee; --cyan-glow: rgba(34, 211, 238, 0.35);
-      --green: #10b981; --red: #ef4444; --amber: #f59e0b; --blue: #3b82f6; --text: #f8fafc; --muted: #94a3b8;
+      --bg: #0a0e17;
+      --surface: rgba(18, 24, 38, 0.92);
+      --surface-solid: #121826;
+      --elevated: #192234;
+      --border: #243047;
+      --blue: #3b82f6;
+      --blue-soft: #60a5fa;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --text: #f8fafc;
+      --sub: #94a3b8;
+      --muted: #64748b;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); height: 100dvh; overflow: hidden; }
+    body { background: var(--bg); color: var(--text); height: 100dvh; overflow: hidden; -webkit-font-smoothing: antialiased; }
     .hidden { display: none !important; }
     .mono { font-family: 'JetBrains Mono', monospace; }
+    svg { display: block; flex-shrink: 0; }
 
+    /* Toast */
     #toast {
-      position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 4000;
-      background: rgba(15, 23, 42, 0.96); color: var(--text); border: 1px solid var(--cyan);
-      border-radius: 12px; padding: 10px 16px; font-size: 12px; font-weight: 700;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6); max-width: 90vw; text-align: center;
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 4000;
+      background: var(--surface-solid); color: var(--text); border: 1px solid var(--blue);
+      border-radius: 12px; padding: 10px 18px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); max-width: 90vw; text-align: center;
     }
-    #toast.err { border-color: var(--red); color: #fca5a5; }
+    #toast.err { border-color: var(--rose); color: #fda4af; }
 
+    /* Auth */
     #authView {
       height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px;
-      background: radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.12), transparent 45%),
-                  radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.14), transparent 45%), #070b14;
+      background: radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.14), transparent 45%),
+                  radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.08), transparent 45%), var(--bg);
     }
     .auth-card {
-      width: 100%; max-width: 400px; background: var(--glass-strong); border: 1px solid var(--border);
-      border-radius: 22px; padding: 32px; backdrop-filter: blur(18px); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      width: 100%; max-width: 400px; background: var(--surface-solid); border: 1px solid var(--border);
+      border-radius: 22px; padding: 32px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
     }
-    .auth-badge {
-      display: inline-flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 1.4px;
-      color: var(--cyan); background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.25);
-      padding: 6px 12px; border-radius: 999px; margin-bottom: 16px;
+    .brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 12px; background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.35); color: var(--blue-soft);
+      display: flex; align-items: center; justify-content: center;
     }
-    .auth-card h1 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
-    .auth-card p { color: var(--muted); font-size: 14px; margin-bottom: 22px; }
+    .auth-card h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+    .auth-card p { color: var(--sub); font-size: 13px; line-height: 1.5; margin-bottom: 20px; }
 
     .input, textarea.input {
-      width: 100%; padding: 11px 13px; margin-bottom: 10px; border-radius: 12px;
-      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.9); color: var(--text);
-      font-size: 13px; outline: none; resize: vertical;
+      width: 100%; padding: 11px 14px; margin-bottom: 10px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--elevated); color: var(--text);
+      font-size: 13px; outline: none; resize: vertical; transition: border-color 0.15s;
     }
-    .input:focus { border-color: var(--cyan); }
-    .btn {
-      padding: 9px 14px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer;
-      font-size: 12px; transition: all 0.15s; display: inline-flex; align-items: center;
-      justify-content: center; gap: 6px; white-space: nowrap;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-cyan { background: var(--cyan); color: #04131c; box-shadow: 0 0 18px var(--cyan-glow); }
-    .btn-glass { background: rgba(30, 41, 59, 0.85); color: var(--text); border: 1px solid var(--border); }
-    .btn-red { background: var(--red); color: #fff; }
-    .btn-amber { background: var(--amber); color: #1c1002; }
-    .auth-actions { display: flex; gap: 10px; margin-top: 8px; }
-    .auth-actions .btn { flex: 1; }
-    #authError { color: #f87171; font-size: 13px; margin-top: 14px; min-height: 18px; }
+    .input:focus { border-color: var(--blue); }
 
+    .btn {
+      padding: 10px 15px; border: none; border-radius: 11px; font-weight: 600; cursor: pointer;
+      font-size: 13px; transition: all 0.15s; display: inline-flex; align-items: center;
+      justify-content: center; gap: 7px; white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-ghost { background: var(--elevated); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--blue-soft); }
+    .btn-danger { background: var(--rose); color: #fff; }
+    .btn-danger:hover { background: #e11d48; }
+    .btn-amber { background: var(--amber); color: #1c1002; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 9px; }
+
+    .auth-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .auth-actions .btn { flex: 1; }
+    #authError { color: #fda4af; font-size: 12px; margin-top: 14px; min-height: 18px; }
+
+    /* Dashboard & Map */
     #dashView { height: 100dvh; width: 100vw; position: relative; overflow: hidden; }
-    #map { position: absolute; inset: 0; z-index: 1; background: #070b14; }
+    #map { position: absolute; inset: 0; z-index: 1; background: var(--bg); }
     .leaflet-control-attribution { display: none; }
 
     .radar-pin { position: relative; width: 28px; height: 28px; }
     .radar-core {
       position: absolute; top: 50%; left: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%);
-      background: var(--cyan); border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 14px var(--cyan);
+      background: var(--blue); border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 14px var(--blue);
     }
     .radar-ring {
-      position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--cyan);
+      position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--blue-soft);
       animation: radarPulse 2s ease-out infinite;
     }
-    @keyframes radarPulse { 0% { transform: scale(0.6); opacity: 0.95; } 100% { transform: scale(2.4); opacity: 0; } }
+    @keyframes radarPulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2.4); opacity: 0; } }
 
+    /* Top Bar */
     .top-hud {
-      position: absolute; top: 14px; left: 14px; right: 14px; z-index: 1000;
-      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; pointer-events: none;
+      position: absolute; top: 16px; left: 16px; right: 16px; z-index: 1000;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none;
     }
-    .hud-left, .hud-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: auto; }
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; background: var(--glass);
-      backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: 12px;
-      font-size: 11px; letter-spacing: 0.7px; font-weight: 700; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    .hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: auto; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px;
+      background: var(--surface); backdrop-filter: blur(16px); border: 1px solid var(--border);
+      border-radius: 12px; font-size: 12px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
-    .status-pill.alert { border-color: var(--red); color: #fca5a5; background: rgba(127, 29, 29, 0.85); }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
-    .dot.online { background: var(--green); box-shadow: 0 0 10px var(--green); animation: blink 1.8s infinite; }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .pill.alert { border-color: var(--rose); background: rgba(136, 19, 55, 0.85); color: #fda4af; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rose); }
+    .dot.online { background: var(--green); box-shadow: 0 0 10px var(--green); }
 
     .hud-select {
-      background: var(--glass); backdrop-filter: blur(14px); color: var(--text); border: 1px solid var(--border);
-      border-radius: 12px; padding: 9px 12px; font-size: 13px; font-weight: 600; outline: none; max-width: 225px;
+      background: var(--surface); backdrop-filter: blur(16px); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 9px 12px; font-size: 13px; font-weight: 600; outline: none; max-width: 230px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
     .icon-btn {
-      width: 39px; height: 39px; border-radius: 12px; background: var(--glass); backdrop-filter: blur(14px);
-      border: 1px solid var(--border); color: var(--text); display: flex; align-items: center;
-      justify-content: center; cursor: pointer; font-size: 16px;
+      width: 38px; height: 38px; border-radius: 11px; background: var(--surface); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); color: var(--sub); display: flex; align-items: center;
+      justify-content: center; cursor: pointer; transition: all 0.15s;
     }
-    .icon-btn:hover { border-color: var(--cyan); color: var(--cyan); }
-    .icon-btn.danger:hover { border-color: var(--red); color: #fca5a5; }
-    .icon-btn.sm { width: 30px; height: 30px; font-size: 13px; border-radius: 9px; }
+    .icon-btn:hover { border-color: var(--blue-soft); color: var(--text); }
+    .icon-btn.danger:hover { border-color: var(--rose); color: #fda4af; }
+    .icon-btn.sm { width: 32px; height: 32px; border-radius: 9px; background: var(--elevated); }
 
+    /* Bottom Pro Dock */
     .bottom-hud {
-      position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
-      width: min(94vw, 500px); z-index: 1000; display: flex; flex-direction: column; gap: 8px;
+      position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+      width: min(94vw, 600px); z-index: 1000; display: flex; flex-direction: column; gap: 6px;
     }
-    .telemetry-card {
-      background: var(--glass-strong); backdrop-filter: blur(18px); border: 1px solid var(--border);
-      border-radius: 22px; padding: 15px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+    .dock-card {
+      background: var(--surface); backdrop-filter: blur(20px); border: 1px solid var(--border);
+      border-radius: 22px; padding: 16px; box-shadow: 0 20px 56px rgba(0, 0, 0, 0.65);
     }
-    .coord-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-bottom: 11px; }
-    .coord-box {
-      background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.14);
-      border-radius: 14px; padding: 10px 12px;
+    .dock-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding-bottom: 13px; margin-bottom: 13px; border-bottom: 1px solid var(--border);
     }
-    .coord-label { font-size: 10px; letter-spacing: 1.2px; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
-    .coord-val { font-size: 15px; font-weight: 700; color: var(--cyan); }
-    .gmaps-btn {
-      background: rgba(34, 211, 238, 0.12); border: 1px solid rgba(34, 211, 238, 0.35); color: var(--cyan);
-      border-radius: 14px; padding: 0 12px; cursor: pointer; font-weight: 800; font-size: 11px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    .coords-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .coord-chip {
+      background: var(--elevated); border: 1px solid var(--border); border-radius: 11px;
+      padding: 7px 11px; display: flex; flex-direction: column; gap: 2px; min-width: 112px;
     }
-    .sync-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding-bottom: 11px; margin-bottom: 11px; border-bottom: 1px solid var(--border);
-    }
-    .sync-meta { font-size: 11px; color: var(--muted); line-height: 1.45; }
-    .sync-meta strong { color: var(--text); }
-    .btn-sync {
-      background: var(--cyan); color: #04131c; border: none; border-radius: 12px; padding: 10px 16px;
-      font-weight: 800; font-size: 12px; cursor: pointer; box-shadow: 0 0 18px var(--cyan-glow);
-    }
+    .coord-lbl { font-size: 9px; letter-spacing: 0.9px; color: var(--muted); font-weight: 700; }
+    .coord-val { font-size: 13px; font-weight: 600; color: var(--text); }
 
-    .action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-    .act-btn {
-      background: rgba(30, 41, 59, 0.72); border: 1px solid var(--border); color: var(--text); border-radius: 12px;
-      padding: 9px 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-      gap: 5px; font-size: 11px; font-weight: 700; transition: all 0.15s;
+    .dock-meta {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 13px; font-size: 11px; color: var(--sub);
     }
-    .act-btn:hover { border-color: var(--cyan); background: rgba(34, 211, 238, 0.12); color: var(--cyan); }
-    .act-btn.sw { border-color: rgba(34, 211, 238, 0.45); color: var(--cyan); }
-    .act-btn.listen { border-color: rgba(16, 185, 129, 0.45); color: #34d399; }
-    .act-btn.guard { border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
-    .credit { text-align: center; font-size: 10px; letter-spacing: 3px; color: rgba(34, 211, 238, 0.75); font-weight: 700; text-shadow: 0 2px 8px #000; }
+    .meta-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .m-badge {
+      padding: 3px 8px; border-radius: 99px; background: var(--elevated); border: 1px solid var(--border);
+      font-size: 10px; font-weight: 600; color: var(--sub);
+    }
+    .m-badge.ok { border-color: rgba(16, 185, 129, 0.35); color: var(--green); background: rgba(16, 185, 129, 0.1); }
+
+    /* 4x2 Separate Action Tiles */
+    .action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 560px) { .action-grid { grid-template-columns: repeat(2, 1fr); } }
+    .tile-btn {
+      background: var(--elevated); border: 1px solid var(--border); color: var(--text);
+      border-radius: 13px; padding: 11px 10px; cursor: pointer; display: flex; align-items: center;
+      gap: 9px; font-size: 12px; font-weight: 600; transition: all 0.15s; text-align: left;
+    }
+    .tile-btn:hover { border-color: var(--blue-soft); background: rgba(59, 130, 246, 0.12); transform: translateY(-1px); }
+    .tile-ico {
+      width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      background: rgba(59, 130, 246, 0.14); color: var(--blue-soft); flex-shrink: 0;
+    }
+    .tile-btn.green .tile-ico { background: rgba(16, 185, 129, 0.14); color: var(--green); }
+    .tile-btn.amber .tile-ico { background: rgba(245, 158, 11, 0.14); color: var(--amber); }
+    .tile-btn.rose .tile-ico { background: rgba(244, 63, 94, 0.14); color: var(--rose); }
+
+    .credit { text-align: center; font-size: 10px; letter-spacing: 2px; color: rgba(148, 163, 184, 0.75); font-weight: 600; text-shadow: 0 2px 6px #000; }
 
     /* Wide & Fullscreen Modals */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.84); backdrop-filter: blur(8px);
+      position: fixed; inset: 0; background: rgba(4, 7, 15, 0.8); backdrop-filter: blur(8px);
       display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 14px;
     }
     .modal {
-      background: #0f172a; border: 1px solid var(--border); border-radius: 20px; width: min(94vw, 480px);
-      max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75); transition: width 0.2s ease, height 0.2s ease;
+      background: var(--surface-solid); border: 1px solid var(--border); border-radius: 20px;
+      width: min(94vw, 460px); max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.75); transition: width 0.2s ease, height 0.2s ease;
     }
-    .modal.modal-wide { width: min(94vw, 960px); }
-    .modal.modal-full {
+    .modal.wide { width: min(94vw, 960px); }
+    .modal.full {
       width: 98vw !important; max-width: 98vw !important;
       height: 96dvh !important; max-height: 96dvh !important; border-radius: 14px;
     }
     .modal-head {
-      padding: 13px 18px; background: rgba(30, 41, 59, 0.75); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; gap: 10px;
+      padding: 14px 18px; background: var(--elevated); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 15px; gap: 10px;
       flex-shrink: 0;
     }
-    .head-actions { display: flex; align-items: center; gap: 8px; }
-    .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
+    .head-right { display: flex; align-items: center; gap: 8px; }
+    .modal-body { padding: 18px; overflow-y: auto; flex: 1; }
     .code-box {
-      font-size: 38px; font-weight: 800; letter-spacing: 8px; color: var(--cyan); text-align: center;
-      background: #070b14; border: 1px dashed var(--cyan); border-radius: 14px; padding: 16px; margin: 14px 0;
+      font-size: 36px; font-weight: 700; letter-spacing: 8px; color: var(--blue-soft); text-align: center;
+      background: var(--bg); border: 1px dashed var(--blue); border-radius: 14px; padding: 16px; margin: 14px 0;
     }
 
-    /* Media Stages */
-    .screen-stage, .video-stage {
-      background: #020617; flex: 1; min-height: 460px; display: flex;
+    /* Stream & Screen Stage */
+    .stage {
+      background: #04070f; flex: 1; min-height: 460px; display: flex;
       align-items: center; justify-content: center; overflow: hidden; position: relative;
     }
-    .modal-full .screen-stage, .modal-full .video-stage { min-height: 0; }
-    #screenWatchImg, #remoteVideo {
-      width: 100%; height: 100%; max-height: 74dvh; object-fit: contain; display: block; background: #000;
-    }
-    .modal-full #screenWatchImg, .modal-full #remoteVideo { max-height: 82dvh; }
-    #screenWatchMsg { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
+    .full .stage { min-height: 0; }
+    #screenWatchImg, #remoteVideo { width: 100%; height: 100%; max-height: 74dvh; object-fit: contain; background: #000; }
+    .full #screenWatchImg, .full #remoteVideo { max-height: 82dvh; }
+    #screenWatchMsg { padding: 24px; text-align: center; color: var(--sub); font-size: 13px; }
 
     .audio-stage {
-      height: 240px; width: 100%; background: radial-gradient(circle at center, rgba(16, 185, 129, 0.16), #070b14 70%);
+      height: 240px; width: 100%; background: radial-gradient(circle at center, rgba(16, 185, 129, 0.14), #04070f 70%);
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
     }
     .eq-bars { display: flex; align-items: flex-end; gap: 6px; height: 48px; }
-    .eq-bar { width: 7px; background: var(--green); border-radius: 99px; animation: eq 0.9s ease-in-out infinite alternate; }
+    .eq-bar { width: 6px; background: var(--green); border-radius: 99px; animation: eq 0.9s ease-in-out infinite alternate; }
     .eq-bar:nth-child(2) { animation-delay: 0.15s; } .eq-bar:nth-child(3) { animation-delay: 0.3s; }
     .eq-bar:nth-child(4) { animation-delay: 0.45s; } .eq-bar:nth-child(5) { animation-delay: 0.2s; }
-    @keyframes eq { from { height: 10px; opacity: 0.45; } to { height: 46px; opacity: 1; } }
+    @keyframes eq { from { height: 10px; opacity: 0.4; } to { height: 46px; opacity: 1; } }
 
-    .stream-controls {
-      padding: 13px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
-      background: #0b1120; border-top: 1px solid var(--border); flex-shrink: 0;
+    .stream-bar {
+      padding: 13px 18px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+      background: var(--elevated); border-top: 1px solid var(--border); flex-shrink: 0;
     }
 
-    /* 7-Tab Responsive Bar */
-    .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; margin-bottom: 14px; }
+    /* Tabs, Rows & Lists */
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px; }
     .tab-btn {
-      padding: 9px 6px; border-radius: 10px; border: 1px solid var(--border);
-      background: rgba(30, 41, 59, 0.5); color: var(--muted); font-weight: 700; font-size: 11px; cursor: pointer;
+      padding: 9px 8px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--elevated); color: var(--sub); font-weight: 600; font-size: 12px; cursor: pointer;
     }
-    .tab-btn.active { background: rgba(34, 211, 238, 0.14); border-color: var(--cyan); color: var(--cyan); }
+    .tab-btn.active { background: rgba(59, 130, 246, 0.16); border-color: var(--blue); color: var(--blue-soft); }
 
-    .app-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px;
-      background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px;
+    .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .f-chip {
+      padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--elevated);
+      color: var(--sub); font-size: 11px; font-weight: 600; cursor: pointer;
     }
-    .app-name { font-size: 13px; font-weight: 600; }
-    .app-pkg { font-size: 10px; color: var(--muted); word-break: break-all; }
-    .toggle-pill { padding: 6px 12px; border-radius: 999px; border: none; font-size: 11px; font-weight: 800; cursor: pointer; }
-    .toggle-pill.allowed { background: rgba(16, 185, 129, 0.18); color: #34d399; }
-    .toggle-pill.blocked { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+    .f-chip.active { border-color: var(--blue); background: rgba(59, 130, 246, 0.16); color: var(--blue-soft); }
 
-    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .site-chip {
-      display: inline-flex; align-items: center; gap: 6px; background: rgba(239, 68, 68, 0.16);
-      border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; padding: 5px 10px;
-      border-radius: 999px; font-size: 11px; font-weight: 700;
+    .card-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px;
+      background: var(--elevated); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 10px;
     }
-    .site-chip button { background: none; border: none; color: #fca5a5; cursor: pointer; font-weight: 800; }
+    .card-col { flex-direction: column; align-items: stretch; gap: 10px; }
+    .row-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .row-sub { font-size: 12px; color: var(--sub); margin-top: 2px; word-break: break-word; }
 
-    /* Photos Grid & Lightbox */
-    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }
+    .pill-toggle { padding: 6px 13px; border-radius: 99px; border: none; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .pill-toggle.off { background: rgba(16, 185, 129, 0.16); color: var(--green); }
+    .pill-toggle.on { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+
+    /* Photos Grid */
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
     .photo-card {
-      background: rgba(30, 41, 59, 0.55); border: 1px solid var(--border); border-radius: 12px;
+      background: var(--elevated); border: 1px solid var(--border); border-radius: 13px;
       overflow: hidden; cursor: pointer; transition: transform 0.15s, border-color 0.15s;
     }
-    .photo-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
-    .photo-card img { width: 100%; height: 135px; object-fit: cover; display: block; background: #020617; }
-    .photo-meta { padding: 6px 8px; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .photo-card:hover { transform: translateY(-2px); border-color: var(--blue-soft); }
+    .photo-card img { width: 100%; height: 145px; object-fit: cover; display: block; background: #04070f; }
+    .photo-meta { padding: 7px 10px; font-size: 11px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* Call Badges */
-    .call-badge { padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; }
-    .call-INCOMING { background: rgba(16, 185, 129, 0.18); color: #34d399; }
-    .call-OUTGOING { background: rgba(59, 130, 246, 0.22); color: #60a5fa; }
-    .call-MISSED, .call-REJECTED { background: rgba(239, 68, 68, 0.22); color: #f87171; }
-    .call-OTHER { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .call-badge { padding: 4px 9px; border-radius: 99px; font-size: 10px; font-weight: 700; }
+    .call-INCOMING { background: rgba(16, 185, 129, 0.16); color: var(--green); }
+    .call-OUTGOING { background: rgba(59, 130, 246, 0.18); color: var(--blue-soft); }
+    .call-MISSED, .call-REJECTED { background: rgba(244, 63, 94, 0.18); color: #fda4af; }
+    .call-OTHER { background: rgba(148, 163, 184, 0.18); color: var(--sub); }
 
-    .usage-item { margin-bottom: 12px; }
-    .usage-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
-    .usage-bar-bg { height: 7px; border-radius: 99px; background: #1e293b; overflow: hidden; }
-    .usage-bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), #3b82f6); border-radius: 99px; }
-    .notif-card { background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
-    .notif-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--cyan); font-weight: 700; margin-bottom: 3px; gap: 8px; }
-    .notif-title { font-size: 13px; font-weight: 700; word-break: break-word; }
-    .notif-text { font-size: 11px; color: var(--muted); word-break: break-all; }
-    .badge-red { background: rgba(239, 68, 68, 0.25); color: #fca5a5; padding: 2px 6px; border-radius: 6px; font-size: 10px; }
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .site-chip {
+      display: inline-flex; align-items: center; gap: 6px; background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.35); color: #fda4af; padding: 5px 10px;
+      border-radius: 99px; font-size: 11px; font-weight: 600;
+    }
+    .site-chip button { background: none; border: none; color: #fda4af; cursor: pointer; font-weight: 700; }
+
+    .usage-item { margin-bottom: 13px; }
+    .usage-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+    .usage-bg { height: 7px; border-radius: 99px; background: var(--bg); overflow: hidden; }
+    .usage-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--green)); border-radius: 99px; }
+
+    .log-card { background: var(--elevated); border: 1px solid var(--border); border-radius: 13px; padding: 11px 14px; margin-bottom: 8px; }
+    .log-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--blue-soft); font-weight: 600; margin-bottom: 4px; }
+    .badge-red { background: rgba(244, 63, 94, 0.2); color: #fda4af; padding: 2px 6px; border-radius: 6px; font-size: 10px; margin-left: 6px; }
+    .empty-state { padding: 28px 16px; text-align: center; color: var(--sub); font-size: 13px; }
   </style>
 </head>
 <body>
-  <div id="toast" class="hidden mono"></div>
+  <div id="toast" class="hidden"></div>
 
+  <!-- Auth -->
   <section id="authView">
     <div class="auth-card">
-      <div class="auth-badge mono">● GARUDSPY // COMMAND SUITE</div>
-      <h1>Garudspy Console</h1>
-      <p>Screen Watch, Photos, Call Logs, Web &amp; App Blocker, Remote Lock &amp; Live Cam.</p>
+      <div class="brand-row">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div>
+          <h1>Garudspy</h1>
+          <div style="font-size:12px;color:var(--sub);">Executive Command Console</div>
+        </div>
+      </div>
+      <p>Manage GPS tracking, Screen Watch, Photos, Call History, App &amp; Web Guard, and Remote Anti-Theft.</p>
       <input id="emailInput" class="input" type="email" placeholder="Email address" />
       <input id="passwordInput" class="input" type="password" placeholder="Password (min 6 chars)" />
       <div class="auth-actions">
-        <button id="btnLogin" class="btn btn-cyan" disabled>Login</button>
-        <button id="btnSignup" class="btn btn-glass" disabled>Create Account</button>
+        <button id="btnLogin" class="btn btn-primary" disabled>Sign In</button>
+        <button id="btnSignup" class="btn btn-ghost" disabled>Create Account</button>
       </div>
       <div id="authError">Connecting to Garudspy server...</div>
     </div>
   </section>
 
+  <!-- Main Dashboard -->
   <section id="dashView" class="hidden">
     <div id="map"></div>
 
     <div class="top-hud">
-      <div class="hud-left">
-        <div id="statusPill" class="status-pill mono">
+      <div class="hud-group">
+        <div class="pill">
           <span id="statusDot" class="dot"></span>
-          <span id="statusLabel">STANDBY : NO_NODE</span>
+          <span id="statusLabel">Standby</span>
         </div>
         <select id="deviceSelect" class="hud-select"><option value="">No devices paired</option></select>
-        <button id="btnDeleteDev" class="icon-btn danger" title="Remove Selected Device">🗑</button>
-        <div id="telemetryPill" class="status-pill mono" style="color:var(--cyan);">⚡ --%</div>
-        <div id="geoAlertPill" class="status-pill alert mono hidden">⚠ OUTSIDE SAFE ZONE</div>
+        <button id="btnDeleteDev" class="icon-btn danger" title="Remove Selected Device">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>
+        </button>
+        <div id="telemetryPill" class="pill mono" style="color:var(--blue-soft);">--%</div>
+        <div id="geoAlertPill" class="pill alert hidden">Outside Safe Zone</div>
       </div>
 
-      <div class="hud-right">
-        <button id="btnLayer" class="icon-btn" title="Switch Satellite / Street">🗂</button>
-        <button id="btnCenter" class="icon-btn" title="Locate Device">◎</button>
-        <button id="btnOpenPair" class="btn btn-cyan" style="padding:9px 13px;">+ Pair</button>
-        <button id="btnLogout" class="icon-btn" title="Logout">⏻</button>
+      <div class="hud-group">
+        <button id="btnLayer" class="icon-btn" title="Switch Satellite / Street">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        </button>
+        <button id="btnCenter" class="icon-btn" title="Recenter Map">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        </button>
+        <button id="btnOpenPair" class="btn btn-primary btn-sm">+ Pair Device</button>
+        <button id="btnLogout" class="icon-btn" title="Sign Out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
       </div>
     </div>
 
+    <!-- Bottom Command Dock -->
     <div class="bottom-hud">
-      <div class="telemetry-card">
-        <div class="coord-grid">
-          <div class="coord-box"><div class="coord-label">LATITUDE</div><div id="latVal" class="coord-val mono">--.------</div></div>
-          <div class="coord-box"><div class="coord-label">LONGITUDE</div><div id="lngVal" class="coord-val mono">--.------</div></div>
-          <button id="btnOpenMaps" class="gmaps-btn mono" title="Open in Google Maps"><span style="font-size:15px;">↗</span><span>MAPS</span></button>
-        </div>
-
-        <div class="sync-row">
-          <div class="sync-meta mono">
-            <div>SYNCED [DP]: <strong id="syncTime">Waiting...</strong></div>
-            <div id="netMeta" style="margin-top:2px;">NET: -- · SW: -- · ADM: -- · TURN: --</div>
+      <div class="dock-card">
+        <div class="dock-top">
+          <div class="coords-wrap">
+            <div class="coord-chip">
+              <span class="coord-lbl">LATITUDE</span>
+              <span id="latVal" class="coord-val mono">--.------</span>
+            </div>
+            <div class="coord-chip">
+              <span class="coord-lbl">LONGITUDE</span>
+              <span id="lngVal" class="coord-val mono">--.------</span>
+            </div>
+            <button id="btnOpenMaps" class="btn btn-ghost btn-sm" title="Open in Google Maps">Maps ↗</button>
           </div>
-          <button id="btnSyncNow" class="btn-sync">SYNC NOW</button>
+          <button id="btnSyncNow" class="btn btn-primary btn-sm">Sync Now</button>
         </div>
 
+        <div class="dock-meta">
+          <span>Updated <strong id="syncTime" style="color:var(--text);">Waiting...</strong></span>
+          <div id="metaBadges" class="meta-badges">
+            <span class="m-badge">NET: --</span>
+            <span class="m-badge">SW: --</span>
+            <span class="m-badge">ADMIN: --</span>
+            <span class="m-badge">TURN: --</span>
+          </div>
+        </div>
+
+        <!-- 8 Separate Dedicated Action Buttons -->
         <div class="action-grid">
-          <button id="btnScreenWatch" class="act-btn sw">🖥 Screen Watch</button>
-          <button id="btnListen" class="act-btn listen">🎙 Listen</button>
-          <button id="btnBackCam" class="act-btn">📷 Back Cam</button>
-          <button id="btnFrontCam" class="act-btn">🤳 Front Cam</button>
-          <button id="btnPhotosCalls" class="act-btn guard">🖼 Photos &amp; Calls</button>
-          <button id="btnSecurity" class="act-btn guard">🔒 Control Suite</button>
+          <button id="btnScreenWatch" class="tile-btn">
+            <span class="tile-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
+            <span>Screen Watch</span>
+          </button>
+
+          <button id="btnListen" class="tile-btn green">
+            <span class="tile-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></span>
+            <span>Listen</span>
+          </button>
+
+          <button id="btnBackCam" class="tile-btn">
+            <span class="tile-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+            <span>Back Cam</span>
+          </button>
+
+          <button id="btnFrontCam" class="tile-btn">
+            <span class="tile-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+            <span>Front Cam</span>
+          </button>
+
+          <button id="btnPhotos" class="tile-btn amber">
+            <span class="tile-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
+            <span>Photos</span>
+          </button>
+
+          <button id="btnCalls" class="tile-btn green">
+            <span class="tile-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
+            <span>Call Logs</span>
+          </button>
+
+          <button id="btnParental" class="tile-btn amber">
+            <span class="tile-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+            <span>Apps &amp; Web</span>
+          </button>
+
+          <button id="btnSecurity" class="tile-btn rose">
+            <span class="tile-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+            <span>Security</span>
+          </button>
         </div>
       </div>
-      <div class="credit mono">GARUDSPY · DESIGNED BY JAIMIN PARMAR</div>
+      <div class="credit">GARUDSPY · DESIGNED BY JAIMIN PARMAR</div>
     </div>
   </section>
 
-  <!-- Pair Modal -->
+  <!-- 1. Pair Modal -->
   <div id="pairModal" class="modal-backdrop hidden">
     <div class="modal">
       <div class="modal-head">
-        <span>Bind Android Device to Garudspy</span>
+        <span>Pair Android Device</span>
         <button id="btnClosePairX" class="icon-btn sm">✕</button>
       </div>
       <div class="modal-body" style="text-align:center;">
-        <p style="color:var(--muted);font-size:13px;">Enter this 6-digit code in the <strong>Garudspy</strong> app.</p>
+        <p style="color:var(--sub);font-size:13px;">Open <strong>Garudspy → Device</strong> on your phone and enter this 6-digit code.</p>
         <div id="pairCodeText" class="code-box mono">------</div>
-        <div id="pairModalStatus" class="mono" style="font-size:11px;color:var(--cyan);margin-bottom:14px;">Waiting for device...</div>
+        <div id="pairModalStatus" style="font-size:12px;color:var(--blue-soft);margin-bottom:16px;">Waiting for device...</div>
         <div style="display:flex;gap:8px;">
-          <button id="btnCopyPair" class="btn btn-cyan" style="flex:1;">Copy Code</button>
-          <button id="btnClosePair" class="btn btn-glass" style="flex:1;">Close</button>
+          <button id="btnCopyPair" class="btn btn-primary" style="flex:1;">Copy Code</button>
+          <button id="btnClosePair" class="btn btn-ghost" style="flex:1;">Close</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Wide Screen Watch Modal -->
+  <!-- 2. Screen Watch Modal -->
   <div id="screenWatchModal" class="modal-backdrop hidden">
-    <div id="swModalBox" class="modal modal-wide">
+    <div id="swModalBox" class="modal wide">
       <div class="modal-head">
-        <span>Garudspy Live Screen Watch</span>
-        <div class="head-actions">
-          <span id="swStatusText" class="mono" style="color:var(--cyan);font-size:11px;">STARTING...</span>
+        <span>Live Screen Watch</span>
+        <div class="head-right">
+          <span id="swStatusText" class="mono" style="color:var(--blue-soft);font-size:11px;">CONNECTING</span>
           <button class="icon-btn sm" title="Toggle Fullscreen" onclick="toggleFull('swModalBox')">⛶</button>
         </div>
       </div>
-      <div class="screen-stage">
+      <div class="stage">
         <img id="screenWatchImg" class="hidden" alt="Live screen" />
-        <div id="screenWatchMsg" class="mono">Connecting to Garudspy Screen Watch engine...</div>
+        <div id="screenWatchMsg">Connecting to Garudspy Screen Watch engine...</div>
       </div>
-      <div class="stream-controls">
-        <button id="btnSwSnap" class="btn btn-cyan">Snapshot</button>
-        <button id="btnCloseSw" class="btn btn-red">Stop Watching</button>
+      <div class="stream-bar">
+        <button id="btnSwSnap" class="btn btn-primary btn-sm">Snapshot</button>
+        <button id="btnCloseSw" class="btn btn-danger btn-sm">Stop Watching</button>
       </div>
     </div>
   </div>
 
-  <!-- Wide Live Camera / Audio Modal -->
+  <!-- 3. Camera & Audio Modal -->
   <div id="streamModal" class="modal-backdrop hidden">
-    <div id="streamModalBox" class="modal modal-wide">
+    <div id="streamModalBox" class="modal wide">
       <div class="modal-head">
         <span id="streamTitle">Connecting...</span>
-        <div class="head-actions">
-          <span id="streamState" class="mono" style="color:var(--cyan);font-size:11px;">SIGNALING</span>
+        <div class="head-right">
+          <span id="streamState" class="mono" style="color:var(--blue-soft);font-size:11px;">SIGNALING</span>
           <button class="icon-btn sm" title="Toggle Fullscreen" onclick="toggleFull('streamModalBox')">⛶</button>
         </div>
       </div>
-      <div class="video-stage">
+      <div class="stage">
         <video id="remoteVideo" autoplay playsinline></video>
         <audio id="remoteAudio" autoplay></audio>
         <div id="audioStage" class="audio-stage hidden">
           <div class="eq-bars"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
-          <div class="mono" style="font-size:12px;color:#34d399;">ONE-WAY AMBIENT AUDIO</div>
+          <div style="font-size:13px;font-weight:600;color:var(--green);">One-Way Ambient Audio</div>
         </div>
       </div>
-      <div class="stream-controls">
-        <button id="btnMute" class="btn btn-glass">Unmute</button>
-        <button id="btnRecord" class="btn btn-glass">● Record</button>
-        <button id="btnSnap" class="btn btn-cyan">Snapshot</button>
-        <button id="btnCloseStream" class="btn btn-red">Stop</button>
+      <div class="stream-bar">
+        <button id="btnMute" class="btn btn-ghost btn-sm">Unmute</button>
+        <button id="btnRecord" class="btn btn-ghost btn-sm">Record</button>
+        <button id="btnSnap" class="btn btn-primary btn-sm">Snapshot</button>
+        <button id="btnCloseStream" class="btn btn-danger btn-sm">Stop</button>
       </div>
     </div>
   </div>
 
-  <!-- Wide Garudspy Control Suite Modal -->
-  <div id="monitorModal" class="modal-backdrop hidden">
-    <div id="monitorModalBox" class="modal modal-wide">
+  <!-- 4. Dedicated Photos Gallery Modal -->
+  <div id="photosModal" class="modal-backdrop hidden">
+    <div id="photosModalBox" class="modal wide">
       <div class="modal-head">
-        <span>Garudspy Control Suite</span>
-        <div class="head-actions">
-          <button class="icon-btn sm" title="Toggle Fullscreen" onclick="toggleFull('monitorModalBox')">⛶</button>
-          <button id="btnCloseMonitor" class="icon-btn sm">✕</button>
+        <span>Device Photos</span>
+        <div class="head-right">
+          <button id="btnSyncPhotos" class="btn btn-primary btn-sm">Sync Photos</button>
+          <button class="icon-btn sm" title="Toggle Fullscreen" onclick="toggleFull('photosModalBox')">⛶</button>
+          <button id="btnClosePhotos" class="icon-btn sm">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="photosMeta" style="font-size:12px;color:var(--sub);margin-bottom:14px;">Recent gallery photos (up to 24)</div>
+        <div id="photosGrid" class="photo-grid">
+          <div class="empty-state" style="grid-column:1/-1;">Grant Gallery Photos permission in Garudspy and click Sync Photos.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Dedicated Call History Modal -->
+  <div id="callsModal" class="modal-backdrop hidden">
+    <div id="callsModalBox" class="modal wide">
+      <div class="modal-head">
+        <span>Call History</span>
+        <div class="head-right">
+          <button id="btnSyncCalls" class="btn btn-primary btn-sm">Sync Calls</button>
+          <button class="icon-btn sm" title="Toggle Fullscreen" onclick="toggleFull('callsModalBox')">⛶</button>
+          <button id="btnCloseCalls" class="icon-btn sm">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="toolbar">
+          <div id="callFilters" class="filter-chips">
+            <button class="f-chip active" data-filter="ALL">All</button>
+            <button class="f-chip" data-filter="INCOMING">Incoming</button>
+            <button class="f-chip" data-filter="OUTGOING">Outgoing</button>
+            <button class="f-chip" data-filter="MISSED">Missed</button>
+          </div>
+          <span id="callsMeta" style="font-size:12px;color:var(--sub);">Latest 50 calls</span>
+        </div>
+        <input id="callSearch" class="input" type="text" placeholder="Search by contact name or phone number..." />
+        <div id="callsList"><div class="empty-state">Grant Call History permission in Garudspy and click Sync Calls.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Dedicated Parental Controls (Apps & Web) Modal -->
+  <div id="parentalModal" class="modal-backdrop hidden">
+    <div id="parentalModalBox" class="modal wide">
+      <div class="modal-head">
+        <span>Apps, Web &amp; Activity</span>
+        <div class="head-right">
+          <button class="icon-btn sm" title="Toggle Fullscreen" onclick="toggleFull('parentalModalBox')">⛶</button>
+          <button id="btnCloseParental" class="icon-btn sm">✕</button>
         </div>
       </div>
       <div class="modal-body">
         <div class="tabs">
-          <button id="tabPhotos" class="tab-btn active">Photos</button>
-          <button id="tabCalls" class="tab-btn">Calls</button>
-          <button id="tabApps" class="tab-btn">Apps</button>
-          <button id="tabWeb" class="tab-btn">Web</button>
-          <button id="tabUsage" class="tab-btn">Usage</button>
-          <button id="tabNotifs" class="tab-btn">Alerts</button>
-          <button id="tabSecurity" class="tab-btn">Security</button>
+          <button id="tabApps" class="tab-btn active">App Blocker</button>
+          <button id="tabWeb" class="tab-btn">Web &amp; Sites</button>
+          <button id="tabUsage" class="tab-btn">Screen Time</button>
+          <button id="tabNotifs" class="tab-btn">Notifications</button>
         </div>
 
-        <!-- Photos Gallery -->
-        <div id="photosPane">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <span id="photosMeta" class="mono" style="font-size:11px;color:var(--cyan);">RECENT DEVICE PHOTOS (UP TO 24)</span>
-            <button id="btnSyncPhotos" class="btn btn-cyan" style="padding:6px 12px;font-size:11px;">Sync Photos</button>
-          </div>
-          <div id="photosGrid" class="photo-grid">
-            <div style="font-size:13px;color:var(--muted);">Grant Gallery Photos permission in Garudspy and tap Sync Photos.</div>
-          </div>
-        </div>
-
-        <!-- Call History -->
-        <div id="callsPane" class="hidden">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <span id="callsMeta" class="mono" style="font-size:11px;color:var(--cyan);">LATEST 50 CALLS</span>
-            <button id="btnSyncCalls" class="btn btn-cyan" style="padding:6px 12px;font-size:11px;">Sync Calls</button>
-          </div>
-          <div id="callsList" style="font-size:13px;color:var(--muted);">Grant Call History permission in Garudspy and tap Sync Calls.</div>
-        </div>
-
-        <!-- Apps Blocker -->
-        <div id="appsPane" class="hidden">
-          <div class="app-row" style="border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.08);">
+        <div id="appsPane">
+          <div class="card-row" style="border-color:rgba(244,63,94,0.35);">
             <div>
-              <div class="app-name" style="color:#fca5a5;">Block All Apps (Downtime)</div>
-              <div class="app-pkg">Locks out all non-system apps immediately</div>
+              <div class="row-title" style="color:#fda4af;">Block All Apps (Downtime)</div>
+              <div class="row-sub">Locks out all non-system apps immediately</div>
             </div>
-            <button id="btnBlockAll" class="toggle-pill allowed">OFF</button>
+            <button id="btnBlockAll" class="pill-toggle off">OFF</button>
           </div>
-          <input id="appSearch" class="input" type="text" placeholder="Search installed apps..." style="margin:8px 0 10px;" />
-          <div id="appsList" style="font-size:13px;color:var(--muted);">Tap SYNC NOW to load installed apps.</div>
+          <input id="appSearch" class="input" type="text" placeholder="Search installed apps..." />
+          <div id="appsList"><div class="empty-state">Click Sync Now on the dashboard to load installed apps.</div></div>
         </div>
 
-        <!-- Browser URL History & Site Blocker -->
         <div id="webPane" class="hidden">
           <div style="display:flex;gap:8px;margin-bottom:10px;">
             <input id="siteBlockInput" class="input" type="text" placeholder="Block domain (e.g. instagram.com)" style="margin:0;flex:1;" />
-            <button id="btnAddBlockedSite" class="btn btn-red">Block</button>
+            <button id="btnAddBlockedSite" class="btn btn-danger btn-sm">Block Site</button>
           </div>
           <div id="blockedSitesChips" class="chip-wrap"></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <span class="mono" style="font-size:11px;color:var(--muted);">BROWSER URL LOG (LATEST 40)</span>
-            <button id="btnClearWebLog" class="btn btn-glass" style="padding:5px 10px;font-size:11px;">Clear Log</button>
+          <div class="toolbar">
+            <span style="font-size:12px;color:var(--sub);">Recent Browser History (Latest 40)</span>
+            <button id="btnClearWebLog" class="btn btn-ghost btn-sm">Clear Log</button>
           </div>
-          <div id="webHistoryList" style="font-size:13px;color:var(--muted);">No browser visits logged yet.</div>
+          <div id="webHistoryList"><div class="empty-state">No browser visits logged yet.</div></div>
         </div>
 
-        <!-- App Usage -->
         <div id="usagePane" class="hidden">
-          <div id="usageSummary" class="mono" style="font-size:12px;color:var(--cyan);margin-bottom:12px;">Total Screen Time: --</div>
-          <div id="usageList" style="font-size:13px;color:var(--muted);">Tap SYNC NOW to pull today's app usage.</div>
+          <div id="usageSummary" style="font-size:13px;font-weight:600;color:var(--blue-soft);margin-bottom:14px;">Total Screen Time: --</div>
+          <div id="usageList"><div class="empty-state">Grant App Usage access and click Sync Now.</div></div>
         </div>
 
-        <!-- Mirrored Notifications -->
         <div id="notifsPane" class="hidden">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <span class="mono" style="font-size:11px;color:var(--muted);">LATEST 30 NOTIFICATIONS</span>
-            <button id="btnClearNotifs" class="btn btn-glass" style="padding:5px 10px;font-size:11px;">Clear All</button>
+          <div class="toolbar">
+            <span style="font-size:12px;color:var(--sub);">Mirrored Notifications (Latest 30)</span>
+            <button id="btnClearNotifs" class="btn btn-ghost btn-sm">Clear All</button>
           </div>
-          <div id="notifsList" style="font-size:13px;color:var(--muted);">No mirrored notifications yet.</div>
+          <div id="notifsList"><div class="empty-state">No notifications mirrored yet.</div></div>
         </div>
-
-        <!-- Anti-Theft & Security -->
-        <div id="securityPane" class="hidden">
-          <div class="app-row">
-            <div>
-              <div class="app-name">Remote Screen Lock</div>
-              <div class="app-pkg">Locks the phone screen immediately</div>
-            </div>
-            <button id="btnLockNow" class="btn btn-red">Lock Now</button>
-          </div>
-
-          <div class="app-row" style="flex-direction:column;align-items:stretch;gap:8px;border-color:rgba(239,68,68,0.35);">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div class="app-name" style="color:#fca5a5;">Lost Mode Lock Screen</div>
-              <span id="lostModeBadge" class="mono" style="font-size:10px;color:var(--muted);">INACTIVE</span>
-            </div>
-            <textarea id="lostMsgInput" class="input" rows="2" placeholder="Message shown on phone (e.g. This phone is lost, please call owner)"></textarea>
-            <input id="lostPhoneInput" class="input" type="tel" placeholder="Owner callback phone (e.g. +91 98XXXXXXXX)" />
-            <div style="display:flex;gap:8px;">
-              <button id="btnEnableLost" class="btn btn-red" style="flex:1;">Activate Lost Mode</button>
-              <button id="btnDisableLost" class="btn btn-glass" style="flex:1;">Disable</button>
-            </div>
-          </div>
-
-          <div class="app-row">
-            <div>
-              <div class="app-name">Settings &amp; Uninstall Guard</div>
-              <div class="app-pkg">Blocks uninstall, Force Stop &amp; Accessibility tampering</div>
-            </div>
-            <button id="btnTamperGuard" class="toggle-pill allowed">OFF</button>
-          </div>
-
-          <div class="app-row" style="flex-direction:column;align-items:stretch;gap:8px;">
-            <div>
-              <div class="app-name">App Tamper PIN (4-Digit Lock)</div>
-              <div id="pinStatusInfo" class="app-pkg">Unlocked — set a PIN to lock Pause &amp; Lost Mode exit.</div>
-            </div>
-            <div style="display:flex;gap:8px;">
-              <input id="parentPinInput" class="input mono" type="password" maxlength="4" placeholder="4-digit PIN" style="margin:0;flex:1;letter-spacing:4px;" />
-              <button id="btnSetPin" class="btn btn-cyan">Set PIN</button>
-              <button id="btnClearPin" class="btn btn-glass">Clear</button>
-            </div>
-          </div>
-
-          <div class="app-row" style="flex-direction:column;align-items:stretch;gap:8px;">
-            <div>
-              <div class="app-name">Safe Zone (Geofence)</div>
-              <div id="geoStatusInfo" class="app-pkg">No Safe Zone set.</div>
-            </div>
-            <div style="display:flex;gap:8px;">
-              <input id="geoRadiusInput" class="input" type="number" value="250" min="50" max="5000" style="margin:0;flex:1;" placeholder="Radius (m)" />
-              <button id="btnSetGeo" class="btn btn-cyan">Set Here</button>
-              <button id="btnClearGeo" class="btn btn-glass">Clear</button>
-            </div>
-          </div>
-
-          <div class="app-row">
-            <div>
-              <div class="app-name">Remote Loud Siren</div>
-              <div class="app-pkg">Rings at max volume even on silent</div>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button id="btnSiren" class="btn btn-amber">Ring</button>
-              <button id="btnStopSiren" class="btn btn-glass">Stop</button>
-            </div>
-          </div>
-        </div>
-
       </div>
     </div>
   </div>
 
-  <!-- Photo Full-Size Lightbox -->
-  <div id="photoLightbox" class="modal-backdrop hidden" style="z-index:2500;">
-    <div class="modal modal-wide">
+  <!-- 7. Dedicated Anti-Theft & Security Modal -->
+  <div id="securityModal" class="modal-backdrop hidden">
+    <div id="securityModalBox" class="modal wide">
       <div class="modal-head">
-        <span id="lightboxTitle" class="mono">Photo</span>
+        <span>Anti-Theft &amp; Security</span>
+        <div class="head-right">
+          <button class="icon-btn sm" title="Toggle Fullscreen" onclick="toggleFull('securityModalBox')">⛶</button>
+          <button id="btnCloseSecurity" class="icon-btn sm">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="card-row">
+          <div>
+            <div class="row-title">Remote Screen Lock</div>
+            <div class="row-sub">Locks the phone screen immediately via Device Admin</div>
+          </div>
+          <button id="btnLockNow" class="btn btn-danger btn-sm">Lock Now</button>
+        </div>
+
+        <div class="card-row card-col" style="border-color:rgba(244,63,94,0.35);">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="row-title" style="color:#fda4af;">Lost Mode Lock Screen</div>
+            <span id="lostModeBadge" class="mono" style="font-size:11px;color:var(--sub);">INACTIVE</span>
+          </div>
+          <textarea id="lostMsgInput" class="input" rows="2" placeholder="Recovery message shown on phone"></textarea>
+          <input id="lostPhoneInput" class="input" type="tel" placeholder="Owner callback phone (e.g. +91 98XXXXXXXX)" />
+          <div style="display:flex;gap:8px;">
+            <button id="btnEnableLost" class="btn btn-danger btn-sm" style="flex:1;">Activate Lost Mode</button>
+            <button id="btnDisableLost" class="btn btn-ghost btn-sm" style="flex:1;">Disable</button>
+          </div>
+        </div>
+
+        <div class="card-row">
+          <div>
+            <div class="row-title">Settings &amp; Uninstall Guard</div>
+            <div class="row-sub">Blocks Uninstall, Force Stop &amp; Accessibility tampering</div>
+          </div>
+          <button id="btnTamperGuard" class="pill-toggle off">OFF</button>
+        </div>
+
+        <div class="card-row card-col">
+          <div>
+            <div class="row-title">App Tamper PIN (4-Digit Lock)</div>
+            <div id="pinStatusInfo" class="row-sub">Unlocked — set a 4-digit PIN to protect controls.</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input id="parentPinInput" class="input mono" type="password" maxlength="4" placeholder="4-digit PIN" style="margin:0;flex:1;letter-spacing:4px;" />
+            <button id="btnSetPin" class="btn btn-primary btn-sm">Set PIN</button>
+            <button id="btnClearPin" class="btn btn-ghost btn-sm">Clear</button>
+          </div>
+        </div>
+
+        <div class="card-row card-col">
+          <div>
+            <div class="row-title">Safe Zone (Geofence)</div>
+            <div id="geoStatusInfo" class="row-sub">No Safe Zone configured.</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input id="geoRadiusInput" class="input" type="number" value="250" min="50" max="5000" style="margin:0;flex:1;" placeholder="Radius (m)" />
+            <button id="btnSetGeo" class="btn btn-primary btn-sm">Set Here</button>
+            <button id="btnClearGeo" class="btn btn-ghost btn-sm">Clear</button>
+          </div>
+        </div>
+
+        <div class="card-row">
+          <div>
+            <div class="row-title">Remote Loud Siren</div>
+            <div class="row-sub">Rings at maximum alarm volume even on silent mode</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="btnSiren" class="btn btn-amber btn-sm">Ring</button>
+            <button id="btnStopSiren" class="btn btn-ghost btn-sm">Stop</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Lightbox -->
+  <div id="photoLightbox" class="modal-backdrop hidden" style="z-index:2600;">
+    <div class="modal wide">
+      <div class="modal-head">
+        <span id="lightboxTitle">Photo</span>
         <button id="btnCloseLightbox" class="icon-btn sm">✕</button>
       </div>
-      <div class="screen-stage">
+      <div class="stage">
         <img id="lightboxImg" style="max-width:100%;max-height:76dvh;object-fit:contain;" alt="Full photo" />
       </div>
-      <div class="stream-controls">
-        <button id="btnDownloadPhoto" class="btn btn-cyan">Download Photo</button>
-        <button id="btnCloseLightbox2" class="btn btn-glass">Close</button>
+      <div class="stream-bar">
+        <button id="btnDownloadPhoto" class="btn btn-primary btn-sm">Download Photo</button>
+        <button id="btnCloseLightbox2" class="btn btn-ghost btn-sm">Close</button>
       </div>
     </div>
   </div>
@@ -573,7 +705,7 @@
   <script>
     window.toggleFull = (id) => {
       const el = document.getElementById(id);
-      if (el) el.classList.toggle("modal-full");
+      if (el) el.classList.toggle("full");
     };
   </script>
 
@@ -588,70 +720,36 @@
     function showToast(msg, isErr = false) {
       const el = document.getElementById("toast");
       el.textContent = msg;
-      el.className = isErr ? "mono err" : "mono";
+      el.className = isErr ? "err" : "";
       el.classList.remove("hidden");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add("hidden"), 3800);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
     }
 
-    const authView = document.getElementById("authView");
-    const dashView = document.getElementById("dashView");
-    const emailInput = document.getElementById("emailInput");
-    const passwordInput = document.getElementById("passwordInput");
-    const btnLogin = document.getElementById("btnLogin");
-    const btnSignup = document.getElementById("btnSignup");
-    const authError = document.getElementById("authError");
-    const deviceSelect = document.getElementById("deviceSelect");
-    const statusDot = document.getElementById("statusDot");
-    const statusLabel = document.getElementById("statusLabel");
-    const telemetryPill = document.getElementById("telemetryPill");
-    const geoAlertPill = document.getElementById("geoAlertPill");
-    const latVal = document.getElementById("latVal");
-    const lngVal = document.getElementById("lngVal");
-    const syncTime = document.getElementById("syncTime");
-    const netMeta = document.getElementById("netMeta");
+    const $ = (id) => document.getElementById(id);
+    const authView = $("authView"), dashView = $("dashView"), authError = $("authError");
+    const emailInput = $("emailInput"), passwordInput = $("passwordInput");
+    const btnLogin = $("btnLogin"), btnSignup = $("btnSignup");
+    const deviceSelect = $("deviceSelect"), statusDot = $("statusDot"), statusLabel = $("statusLabel");
+    const telemetryPill = $("telemetryPill"), geoAlertPill = $("geoAlertPill");
+    const latVal = $("latVal"), lngVal = $("lngVal"), syncTime = $("syncTime"), metaBadges = $("metaBadges");
 
-    const pairModal = document.getElementById("pairModal");
-    const pairCodeText = document.getElementById("pairCodeText");
-    const pairModalStatus = document.getElementById("pairModalStatus");
-    const screenWatchModal = document.getElementById("screenWatchModal");
-    const swStatusText = document.getElementById("swStatusText");
-    const screenWatchImg = document.getElementById("screenWatchImg");
-    const screenWatchMsg = document.getElementById("screenWatchMsg");
+    const pairModal = $("pairModal"), pairCodeText = $("pairCodeText"), pairModalStatus = $("pairModalStatus");
+    const screenWatchModal = $("screenWatchModal"), swStatusText = $("swStatusText");
+    const screenWatchImg = $("screenWatchImg"), screenWatchMsg = $("screenWatchMsg");
+    const streamModal = $("streamModal"), streamTitle = $("streamTitle"), streamState = $("streamState");
+    const remoteVideo = $("remoteVideo"), remoteAudio = $("remoteAudio"), audioStage = $("audioStage");
+    const btnMute = $("btnMute"), btnSnap = $("btnSnap"), btnRecord = $("btnRecord");
 
-    const streamModal = document.getElementById("streamModal");
-    const streamTitle = document.getElementById("streamTitle");
-    const streamState = document.getElementById("streamState");
-    const remoteVideo = document.getElementById("remoteVideo");
-    const remoteAudio = document.getElementById("remoteAudio");
-    const audioStage = document.getElementById("audioStage");
-    const btnMute = document.getElementById("btnMute");
-    const btnSnap = document.getElementById("btnSnap");
-    const btnRecord = document.getElementById("btnRecord");
-
-    const monitorModal = document.getElementById("monitorModal");
-    const photosGrid = document.getElementById("photosGrid");
-    const photosMeta = document.getElementById("photosMeta");
-    const callsList = document.getElementById("callsList");
-    const callsMeta = document.getElementById("callsMeta");
-    const appsList = document.getElementById("appsList");
-    const appSearch = document.getElementById("appSearch");
-    const btnBlockAll = document.getElementById("btnBlockAll");
-    const btnTamperGuard = document.getElementById("btnTamperGuard");
-    const blockedSitesChips = document.getElementById("blockedSitesChips");
-    const webHistoryList = document.getElementById("webHistoryList");
-    const usageSummary = document.getElementById("usageSummary");
-    const usageList = document.getElementById("usageList");
-    const notifsList = document.getElementById("notifsList");
-    const geoStatusInfo = document.getElementById("geoStatusInfo");
-    const pinStatusInfo = document.getElementById("pinStatusInfo");
-    const lostModeBadge = document.getElementById("lostModeBadge");
-    const lostMsgInput = document.getElementById("lostMsgInput");
-    const lostPhoneInput = document.getElementById("lostPhoneInput");
-
-    const photoLightbox = document.getElementById("photoLightbox");
-    const lightboxImg = document.getElementById("lightboxImg");
-    const lightboxTitle = document.getElementById("lightboxTitle");
+    const photosModal = $("photosModal"), photosGrid = $("photosGrid"), photosMeta = $("photosMeta");
+    const callsModal = $("callsModal"), callsList = $("callsList"), callsMeta = $("callsMeta"), callSearch = $("callSearch");
+    const parentalModal = $("parentalModal"), securityModal = $("securityModal");
+    const appsList = $("appsList"), appSearch = $("appSearch"), btnBlockAll = $("btnBlockAll");
+    const btnTamperGuard = $("btnTamperGuard"), blockedSitesChips = $("blockedSitesChips"), webHistoryList = $("webHistoryList");
+    const usageSummary = $("usageSummary"), usageList = $("usageList"), notifsList = $("notifsList");
+    const geoStatusInfo = $("geoStatusInfo"), pinStatusInfo = $("pinStatusInfo");
+    const lostModeBadge = $("lostModeBadge"), lostMsgInput = $("lostMsgInput"), lostPhoneInput = $("lostPhoneInput");
+    const photoLightbox = $("photoLightbox"), lightboxImg = $("lightboxImg"), lightboxTitle = $("lightboxTitle");
     let activeLightboxName = "photo.jpg";
 
     let firebaseConfig, extraIceServers = [];
@@ -674,8 +772,9 @@
     const db = getFirestore(app);
 
     let currentUser = null, devicesMap = new Map(), selectedDeviceId = "";
-    let devicesUnsub = null, usageUnsub = null, notifsUnsub = null, appsUnsub = null, rulesUnsub = null, webUnsub = null, lostUnsub = null, callsUnsub = null, photosUnsub = null, pairWatchUnsub = null;
-    let installedApps = [], blockedSet = new Set(), blockedSitesSet = new Set(), blockAllState = false, tamperGuardState = false;
+    let unsubs = { devices: null, usage: null, notifs: null, apps: null, rules: null, web: null, lost: null, calls: null, photos: null, pair: null };
+    let installedApps = [], allCalls = [], callFilter = "ALL";
+    let blockedSet = new Set(), blockedSitesSet = new Set(), blockAllState = false, tamperGuardState = false;
     let swFrameUnsub = null, swHeartbeatTimer = null;
 
     let map, marker, accuracyCircle, trailLine, currentLayer, geoCircle, trailCoords = [], layerIndex = 0;
@@ -686,6 +785,7 @@
 
     let pc = null, sessionUnsub = null, iceUnsub = null, activeSessionId = null, isAudioOnly = false, recorder = null, recordedChunks = [];
 
+    // Auth
     btnLogin.onclick = async () => {
       authError.textContent = "";
       try { await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value); }
@@ -696,7 +796,7 @@
       try { await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value); }
       catch (e) { authError.textContent = e.message; }
     };
-    document.getElementById("btnLogout").onclick = () => signOut(auth);
+    $("btnLogout").onclick = () => signOut(auth);
 
     onAuthStateChanged(auth, (user) => {
       currentUser = user;
@@ -706,13 +806,9 @@
         initMap();
         listenDevices(user.uid);
       } else {
-        stopScreenWatch(false);
-        stopStream(false);
-        closePairModal();
-        cleanupDeviceSubListeners();
-        if (devicesUnsub) devicesUnsub();
-        dashView.classList.add("hidden");
-        authView.classList.remove("hidden");
+        stopScreenWatch(false); stopStream(false); closePairModal(); cleanupSubListeners();
+        if (unsubs.devices) unsubs.devices();
+        dashView.classList.add("hidden"); authView.classList.remove("hidden");
       }
     });
 
@@ -720,10 +816,10 @@
       if (map) { map.invalidateSize(); return; }
       map = L.map("map", { zoomControl: false }).setView([23.0225, 72.5714], 6);
       currentLayer = L.tileLayer(mapLayers[0].url, { maxZoom: 19 }).addTo(map);
-      trailLine = L.polyline([], { color: "#22d3ee", weight: 3, opacity: 0.85 }).addTo(map);
+      trailLine = L.polyline([], { color: "#3b82f6", weight: 3, opacity: 0.9 }).addTo(map);
     }
 
-    document.getElementById("btnLayer").onclick = () => {
+    $("btnLayer").onclick = () => {
       if (!map) return;
       layerIndex = (layerIndex + 1) % mapLayers.length;
       map.removeLayer(currentLayer);
@@ -736,8 +832,7 @@
       return new Date(ts).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true });
     }
     function formatDuration(sec) {
-      const s = Math.max(0, Number(sec) || 0);
-      const m = Math.floor(s / 60), r = s % 60;
+      const s = Math.max(0, Number(sec) || 0), m = Math.floor(s / 60), r = s % 60;
       return m > 0 ? `${m}m ${r}s` : `${r}s`;
     }
     function isDeviceOnline(dev) { return Boolean(dev?.online && dev?.lastSeen && (Date.now() - dev.lastSeen < 70000)); }
@@ -749,9 +844,9 @@
     }
 
     function listenDevices(parentUid) {
-      if (devicesUnsub) devicesUnsub();
+      if (unsubs.devices) unsubs.devices();
       const q = query(collection(db, "devices"), where("parentUid", "==", parentUid));
-      devicesUnsub = onSnapshot(q, (snap) => {
+      unsubs.devices = onSnapshot(q, (snap) => {
         const list = [];
         snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
         list.sort((a, b) => (isDeviceOnline(b) - isDeviceOnline(a)) || ((b.lastSeen || b.pairedAt || 0) - (a.lastSeen || a.pairedAt || 0)));
@@ -763,30 +858,25 @@
         deviceSelect.innerHTML = "";
         if (list.length === 0) {
           deviceSelect.innerHTML = '<option value="">No devices paired</option>';
-          selectedDeviceId = "";
-          cleanupDeviceSubListeners();
-          clearMapOverlays();
-          updateDeviceUI();
-          return;
+          selectedDeviceId = ""; cleanupSubListeners(); clearMapOverlays(); updateDeviceUI(); return;
         }
         list.forEach((dev) => {
           const opt = document.createElement("option");
           opt.value = dev.id;
-          opt.textContent = `${isDeviceOnline(dev) ? "🟢" : "🔴"} ${dev.deviceName || "Android"} · ${dev.id.slice(-4)}`;
+          opt.textContent = `${isDeviceOnline(dev) ? "●" : "○"} ${dev.deviceName || "Android"} · #${dev.id.slice(-4).toUpperCase()}`;
           deviceSelect.appendChild(opt);
         });
         selectedDeviceId = devicesMap.has(prevId) ? prevId : list[0].id;
         deviceSelect.value = selectedDeviceId;
-        if (selectedDeviceId !== prevId) bindParentalListeners(selectedDeviceId);
+        if (selectedDeviceId !== prevId) bindDeviceListeners(selectedDeviceId);
         updateDeviceUI();
       }, (err) => showToast(`Firestore error: ${err.message}`, true));
     }
 
     function clearMapOverlays() {
       if (!map) return;
-      if (marker) { map.removeLayer(marker); marker = null; }
-      if (accuracyCircle) { map.removeLayer(accuracyCircle); accuracyCircle = null; }
-      if (geoCircle) { map.removeLayer(geoCircle); geoCircle = null; }
+      [marker, accuracyCircle, geoCircle].forEach((l) => { if (l) map.removeLayer(l); });
+      marker = accuracyCircle = geoCircle = null;
       trailCoords = [];
       if (trailLine) trailLine.setLatLngs([]);
     }
@@ -794,42 +884,46 @@
     deviceSelect.onchange = () => {
       selectedDeviceId = deviceSelect.value;
       clearMapOverlays();
-      bindParentalListeners(selectedDeviceId);
+      bindDeviceListeners(selectedDeviceId);
       updateDeviceUI(true);
     };
 
-    document.getElementById("btnDeleteDev").onclick = async () => {
+    $("btnDeleteDev").onclick = async () => {
       if (!selectedDeviceId) return;
       const dev = devicesMap.get(selectedDeviceId);
-      if (!confirm(`Remove ${dev?.deviceName || "Device"} (${selectedDeviceId.slice(-4)})?`)) return;
+      if (!confirm(`Remove ${dev?.deviceName || "Device"} (#${selectedDeviceId.slice(-4).toUpperCase()})?`)) return;
       await deleteDoc(doc(db, "devices", selectedDeviceId));
-      selectedDeviceId = "";
-      clearMapOverlays();
-      showToast("Device removed");
+      selectedDeviceId = ""; clearMapOverlays(); showToast("Device removed");
     };
 
     function updateDeviceUI(forcePan = false) {
       const dev = devicesMap.get(selectedDeviceId);
-      const turnStatus = extraIceServers.length > 0 ? "ON" : "OFF";
+      const turnOn = extraIceServers.length > 0;
       if (!dev) {
-        statusDot.className = "dot"; statusLabel.textContent = "STANDBY : NO_NODE";
-        telemetryPill.textContent = "⚡ --%"; latVal.textContent = "--.------"; lngVal.textContent = "--.------";
-        syncTime.textContent = "Waiting..."; netMeta.textContent = `NET: -- · SW: -- · ADM: -- · TURN: ${turnStatus}`;
+        statusDot.className = "dot"; statusLabel.textContent = "Standby";
+        telemetryPill.textContent = "--%"; latVal.textContent = "--.------"; lngVal.textContent = "--.------";
+        syncTime.textContent = "Waiting...";
+        metaBadges.innerHTML = `<span class="m-badge">NET: --</span><span class="m-badge">SW: --</span><span class="m-badge">ADMIN: --</span><span class="m-badge ${turnOn ? "ok" : ""}">TURN: ${turnOn ? "ON" : "OFF"}</span>`;
         geoAlertPill.classList.add("hidden"); return;
       }
 
       const online = isDeviceOnline(dev);
       statusDot.className = online ? "dot online" : "dot";
-      statusLabel.textContent = online ? "GARUDSPY_ACTIVE : ONLINE" : "NODE_IDLE : STANDBY";
-      telemetryPill.textContent = `${dev.isCharging ? "⚡" : "🔋"} ${dev.battery ?? "--"}%`;
+      statusLabel.textContent = online ? "Protected" : "Standby";
+      telemetryPill.textContent = `${dev.isCharging ? "⚡ " : ""}${dev.battery ?? "--"}%`;
       syncTime.textContent = formatSyncTime(dev.lastSeen);
 
-      const swState = dev.accessibilityReady || dev.screenWatchReady ? "ON" : "OFF";
-      const admState = dev.deviceAdminReady ? "ON" : "OFF";
-      netMeta.textContent = `NET: ${dev.networkType || "--"} · SW: ${swState} · ADM: ${admState} · TURN: ${turnStatus}`;
+      const swOn = Boolean(dev.accessibilityReady || dev.screenWatchReady);
+      const admOn = Boolean(dev.deviceAdminReady);
+      metaBadges.innerHTML = `
+        <span class="m-badge">${escapeHtml(dev.networkType || "OFFLINE")}</span>
+        <span class="m-badge ${swOn ? "ok" : ""}">SW: ${swOn ? "ON" : "OFF"}</span>
+        <span class="m-badge ${admOn ? "ok" : ""}">ADMIN: ${admOn ? "ON" : "OFF"}</span>
+        <span class="m-badge ${turnOn ? "ok" : ""}">TURN: ${turnOn ? "ON" : "OFF"}</span>
+      `;
 
       pinStatusInfo.textContent = dev.parentPin && String(dev.parentPin).length === 4
-        ? "PIN lock ACTIVE — Pause, Re-pair & Lost Mode exit require PIN."
+        ? "PIN lock active — Pause, Re-pair & Lost Mode exit require PIN."
         : "Unlocked — set a 4-digit PIN to protect controls.";
 
       if (geoCircle) { map.removeLayer(geoCircle); geoCircle = null; }
@@ -838,7 +932,7 @@
           radius: dev.safeZone.radius || 250, color: "#10b981", fillOpacity: 0.1, weight: 2, dashArray: "6 6"
         }).addTo(map);
         geoStatusInfo.textContent = `Active: ${dev.safeZone.radius}m around ${dev.safeZone.lat.toFixed(4)}, ${dev.safeZone.lng.toFixed(4)}`;
-      } else geoStatusInfo.textContent = "No Safe Zone set.";
+      } else geoStatusInfo.textContent = "No Safe Zone configured.";
 
       if (dev.location?.lat && dev.location?.lng && map) {
         const pos = [dev.location.lat, dev.location.lng];
@@ -851,15 +945,15 @@
         } else geoAlertPill.classList.add("hidden");
 
         if (!marker) {
-          const radarIcon = L.divIcon({ className: "", html: '<div class="radar-pin"><div class="radar-ring"></div><div class="radar-core"></div></div>', iconSize: [28, 28], iconAnchor: [14, 14] });
-          marker = L.marker(pos, { icon: radarIcon }).addTo(map);
+          const icon = L.divIcon({ className: "", html: '<div class="radar-pin"><div class="radar-ring"></div><div class="radar-core"></div></div>', iconSize: [28, 28], iconAnchor: [14, 14] });
+          marker = L.marker(pos, { icon }).addTo(map);
           map.setView(pos, 17);
         } else {
           marker.setLatLng(pos);
           if (forcePan) map.setView(pos, 17);
         }
         if (accuracyCircle) map.removeLayer(accuracyCircle);
-        accuracyCircle = L.circle(pos, { radius: dev.location.accuracy || 15, color: "#22d3ee", fillOpacity: 0.12, weight: 1 }).addTo(map);
+        accuracyCircle = L.circle(pos, { radius: dev.location.accuracy || 15, color: "#3b82f6", fillOpacity: 0.12, weight: 1 }).addTo(map);
 
         const last = trailCoords[trailCoords.length - 1];
         if (!last || last[0] !== pos[0] || last[1] !== pos[1]) {
@@ -870,23 +964,23 @@
       }
     }
 
-    document.getElementById("btnCenter").onclick = () => {
+    $("btnCenter").onclick = () => {
       const dev = devicesMap.get(selectedDeviceId);
       if (dev?.location?.lat) map.setView([dev.location.lat, dev.location.lng], 18);
       else showToast("Waiting for GPS coordinates");
     };
-    document.getElementById("btnOpenMaps").onclick = () => {
+    $("btnOpenMaps").onclick = () => {
       const dev = devicesMap.get(selectedDeviceId);
       if (!dev?.location?.lat) return showToast("No GPS coordinates yet", true);
       window.open(`https://www.google.com/maps?q=${dev.location.lat},${dev.location.lng}`, "_blank");
     };
-    document.getElementById("btnSyncNow").onclick = async () => {
+    $("btnSyncNow").onclick = async () => {
       if (!selectedDeviceId) return showToast("Pair a device first", true);
-      const btn = document.getElementById("btnSyncNow");
-      btn.textContent = "SYNCING...";
+      const btn = $("btnSyncNow");
+      btn.textContent = "Syncing...";
       await sendCommand("SYNC_NOW");
-      showToast("Full sync requested (GPS, Apps, Calls & Photos)");
-      setTimeout(() => (btn.textContent = "SYNC NOW"), 1500);
+      showToast("Full sync requested");
+      setTimeout(() => (btn.textContent = "Sync Now"), 1500);
     };
 
     async function sendCommand(type, extra = {}) {
@@ -896,40 +990,67 @@
 
     // Pairing
     function closePairModal() {
-      if (pairWatchUnsub) { pairWatchUnsub(); pairWatchUnsub = null; }
+      if (unsubs.pair) { unsubs.pair(); unsubs.pair = null; }
       pairModal.classList.add("hidden");
     }
-    document.getElementById("btnOpenPair").onclick = async () => {
-      if (!currentUser) return showToast("Log in first", true);
+    $("btnOpenPair").onclick = async () => {
+      if (!currentUser) return showToast("Sign in first", true);
       pairCodeText.textContent = "......"; pairModalStatus.textContent = "Generating code..."; pairModal.classList.remove("hidden");
       try {
         const code = Math.floor(100000 + Math.random() * 900000).toString();
         const codeRef = doc(db, "pairingCodes", code);
         await setDoc(codeRef, { parentUid: currentUser.uid, createdAt: Date.now() });
-        pairCodeText.textContent = code; pairModalStatus.textContent = "Waiting for phone to enter code...";
-        if (pairWatchUnsub) pairWatchUnsub();
-        let seenExists = false;
-        pairWatchUnsub = onSnapshot(codeRef, (snap) => {
-          if (snap.exists()) seenExists = true;
-          else if (seenExists) { closePairModal(); showToast("Device paired with Garudspy!"); }
+        pairCodeText.textContent = code; pairModalStatus.textContent = "Waiting for device to confirm...";
+        if (unsubs.pair) unsubs.pair();
+        let seen = false;
+        unsubs.pair = onSnapshot(codeRef, (snap) => {
+          if (snap.exists()) seen = true;
+          else if (seen) { closePairModal(); showToast("Device paired successfully"); }
         });
       } catch (err) {
         pairCodeText.textContent = "ERROR"; pairModalStatus.textContent = err.message; showToast(`Pair failed: ${err.message}`, true);
       }
     };
-    document.getElementById("btnCopyPair").onclick = async () => {
+    $("btnCopyPair").onclick = async () => {
       const code = pairCodeText.textContent.trim();
       if (/^\d{6}$/.test(code)) { await navigator.clipboard.writeText(code).catch(() => {}); showToast(`Copied ${code}`); }
     };
-    document.getElementById("btnClosePair").onclick = closePairModal;
-    document.getElementById("btnClosePairX").onclick = closePairModal;
+    $("btnClosePair").onclick = closePairModal;
+    $("btnClosePairX").onclick = closePairModal;
+
+    // Separate Modal Openers & Closers
+    function requireDevice() {
+      if (!selectedDeviceId) { showToast("Pair and select a device first", true); return false; }
+      return true;
+    }
+    $("btnPhotos").onclick = () => { if (requireDevice()) photosModal.classList.remove("hidden"); };
+    $("btnClosePhotos").onclick = () => photosModal.classList.add("hidden");
+
+    $("btnCalls").onclick = () => { if (requireDevice()) callsModal.classList.remove("hidden"); };
+    $("btnCloseCalls").onclick = () => callsModal.classList.add("hidden");
+
+    $("btnParental").onclick = () => { if (requireDevice()) { openParentalTab("apps"); parentalModal.classList.remove("hidden"); } };
+    $("btnCloseParental").onclick = () => parentalModal.classList.add("hidden");
+
+    $("btnSecurity").onclick = () => { if (requireDevice()) securityModal.classList.remove("hidden"); };
+    $("btnCloseSecurity").onclick = () => securityModal.classList.add("hidden");
+
+    // Lightbox
+    const closeLightbox = () => photoLightbox.classList.add("hidden");
+    $("btnCloseLightbox").onclick = closeLightbox;
+    $("btnCloseLightbox2").onclick = closeLightbox;
+    $("btnDownloadPhoto").onclick = () => {
+      if (!lightboxImg.src) return;
+      const a = document.createElement("a");
+      a.href = lightboxImg.src; a.download = activeLightboxName || `garudspy-${Date.now()}.jpg`; a.click();
+    };
 
     // Screen Watch
     async function startScreenWatch() {
-      if (!selectedDeviceId) return showToast("Pair a device first", true);
+      if (!requireDevice()) return;
       stopScreenWatch(false);
       screenWatchImg.classList.add("hidden"); screenWatchMsg.classList.remove("hidden");
-      screenWatchMsg.textContent = "Requesting live screen frames..."; swStatusText.textContent = "CONNECTING...";
+      screenWatchMsg.textContent = "Requesting live screen frames..."; swStatusText.textContent = "CONNECTING";
       screenWatchModal.classList.remove("hidden");
 
       const ctrlRef = doc(db, "devices", selectedDeviceId, "control", "screenWatch");
@@ -939,7 +1060,7 @@
 
       swFrameUnsub = onSnapshot(doc(db, "devices", selectedDeviceId, "screenwatch", "live"), (snap) => {
         const d = snap.data(); if (!d) return;
-        if (d.status === "SECURE_WINDOW") { swStatusText.textContent = "PROTECTED APP"; screenWatchMsg.textContent = "Phone is showing a protected/banking screen."; screenWatchMsg.classList.remove("hidden"); return; }
+        if (d.status === "SECURE_WINDOW") { swStatusText.textContent = "PROTECTED APP"; screenWatchMsg.textContent = "Protected or banking screen active."; screenWatchMsg.classList.remove("hidden"); return; }
         if (d.status === "SCREEN_OFF_OR_LOCKED") { swStatusText.textContent = "SCREEN LOCKED"; screenWatchMsg.textContent = "Phone screen is off or locked."; screenWatchMsg.classList.remove("hidden"); return; }
         if (d.image) {
           screenWatchImg.src = `data:image/jpeg;base64,${d.image}`;
@@ -954,53 +1075,41 @@
       screenWatchModal.classList.add("hidden");
       if (notify && selectedDeviceId) await setDoc(doc(db, "devices", selectedDeviceId, "control", "screenWatch"), { active: false, heartbeat: Date.now() }).catch(() => {});
     }
-    document.getElementById("btnScreenWatch").onclick = startScreenWatch;
-    document.getElementById("btnCloseSw").onclick = () => stopScreenWatch(true);
-    document.getElementById("btnSwSnap").onclick = () => {
+    $("btnScreenWatch").onclick = startScreenWatch;
+    $("btnCloseSw").onclick = () => stopScreenWatch(true);
+    $("btnSwSnap").onclick = () => {
       if (!screenWatchImg.src) return;
       const a = document.createElement("a"); a.href = screenWatchImg.src; a.download = `garudspy-screen-${Date.now()}.jpg`; a.click();
     };
     window.addEventListener("beforeunload", () => { if (swHeartbeatTimer) stopScreenWatch(true); });
 
-    // Lightbox
-    const closeLightbox = () => photoLightbox.classList.add("hidden");
-    document.getElementById("btnCloseLightbox").onclick = closeLightbox;
-    document.getElementById("btnCloseLightbox2").onclick = closeLightbox;
-    document.getElementById("btnDownloadPhoto").onclick = () => {
-      if (!lightboxImg.src) return;
-      const a = document.createElement("a");
-      a.href = lightboxImg.src;
-      a.download = activeLightboxName || `garudspy-photo-${Date.now()}.jpg`;
-      a.click();
-    };
-
-    // Device Sub-Listeners
-    function cleanupDeviceSubListeners() {
-      [usageUnsub, notifsUnsub, appsUnsub, rulesUnsub, webUnsub, lostUnsub, callsUnsub, photosUnsub].forEach((u) => { if (u) u(); });
-      usageUnsub = notifsUnsub = appsUnsub = rulesUnsub = webUnsub = lostUnsub = callsUnsub = photosUnsub = null;
+    // Sub-Listeners
+    function cleanupSubListeners() {
+      ["usage", "notifs", "apps", "rules", "web", "lost", "calls", "photos"].forEach((k) => {
+        if (unsubs[k]) { unsubs[k](); unsubs[k] = null; }
+      });
     }
 
-    function bindParentalListeners(deviceId) {
-      cleanupDeviceSubListeners();
+    function bindDeviceListeners(deviceId) {
+      cleanupSubListeners();
       if (!deviceId) return;
 
-      // Photos Gallery
+      // Photos
       const pq = query(collection(db, "devices", deviceId, "photos"), orderBy("timestamp", "desc"), limit(24));
-      photosUnsub = onSnapshot(pq, (snap) => {
+      unsubs.photos = onSnapshot(pq, (snap) => {
         if (snap.empty) {
-          photosMeta.textContent = "RECENT DEVICE PHOTOS (0)";
-          photosGrid.innerHTML = '<div style="font-size:13px;color:var(--muted);">No photos synced yet. Grant Gallery Photos permission and tap Sync Photos.</div>';
+          photosMeta.textContent = "0 photos synced";
+          photosGrid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No photos synced yet. Grant Gallery Photos permission and click Sync Photos.</div>';
           return;
         }
-        photosMeta.textContent = `RECENT DEVICE PHOTOS (${snap.size})`;
+        photosMeta.textContent = `Showing ${snap.size} recent photos`;
         photosGrid.innerHTML = "";
         snap.docs.forEach((d) => {
-          const p = d.data();
-          if (!p.image) return;
+          const p = d.data(); if (!p.image) return;
           const src = `data:image/jpeg;base64,${p.image}`;
           const card = document.createElement("div");
           card.className = "photo-card";
-          card.innerHTML = `<img src="${src}" alt="Device photo" /><div class="photo-meta mono">${escapeHtml(p.name || "Photo")}</div>`;
+          card.innerHTML = `<img src="${src}" alt="Photo" /><div class="photo-meta">${escapeHtml(p.name || "Photo")}</div>`;
           card.onclick = () => {
             lightboxImg.src = src;
             activeLightboxName = p.name || `garudspy-${d.id}.jpg`;
@@ -1011,33 +1120,21 @@
         });
       });
 
-      // Call History
-      callsUnsub = onSnapshot(doc(db, "devices", deviceId, "telemetry", "callLogs"), (snap) => {
+      // Calls
+      unsubs.calls = onSnapshot(doc(db, "devices", deviceId, "telemetry", "callLogs"), (snap) => {
         const data = snap.data();
-        const calls = data?.calls || [];
-        if (!calls.length) {
-          callsMeta.textContent = "LATEST 50 CALLS";
-          callsList.textContent = "No call history synced yet. Grant Call History permission and tap Sync Calls.";
-          return;
-        }
-        callsMeta.textContent = `LATEST ${calls.length} CALLS · Updated ${formatSyncTime(data.updatedAt)}`;
-        callsList.innerHTML = calls.map((c) => `
-          <div class="app-row">
-            <div>
-              <div class="app-name">${escapeHtml(c.name || "Unsaved")} <span class="mono" style="color:var(--cyan);font-size:12px;">${escapeHtml(c.number || "")}</span></div>
-              <div class="app-pkg mono">${formatSyncTime(c.timestamp)} · Duration: ${formatDuration(c.duration)}</div>
-            </div>
-            <span class="call-badge call-${escapeHtml(c.type || "OTHER")} mono">${escapeHtml(c.type || "OTHER")}</span>
-          </div>
-        `).join("");
+        allCalls = data?.calls || [];
+        callsMeta.textContent = allCalls.length ? `${allCalls.length} calls · Updated ${formatSyncTime(data.updatedAt)}` : "No calls synced";
+        renderCallsList();
       });
 
-      appsUnsub = onSnapshot(doc(db, "devices", deviceId, "telemetry", "installedApps"), (snap) => {
+      // Apps & Rules
+      unsubs.apps = onSnapshot(doc(db, "devices", deviceId, "telemetry", "installedApps"), (snap) => {
         installedApps = snap.data()?.apps || [];
         renderAppsList();
       });
 
-      rulesUnsub = onSnapshot(doc(db, "devices", deviceId, "control", "rules"), (snap) => {
+      unsubs.rules = onSnapshot(doc(db, "devices", deviceId, "control", "rules"), (snap) => {
         const d = snap.data() || {};
         blockAllState = Boolean(d.blockAll);
         tamperGuardState = Boolean(d.tamperGuard);
@@ -1045,75 +1142,112 @@
         blockedSitesSet = new Set(d.blockedSites || []);
 
         btnBlockAll.textContent = blockAllState ? "ON (LOCKED)" : "OFF";
-        btnBlockAll.className = `toggle-pill ${blockAllState ? "blocked" : "allowed"}`;
+        btnBlockAll.className = `pill-toggle ${blockAllState ? "on" : "off"}`;
         btnTamperGuard.textContent = tamperGuardState ? "ON (ACTIVE)" : "OFF";
-        btnTamperGuard.className = `toggle-pill ${tamperGuardState ? "blocked" : "allowed"}`;
-
-        renderAppsList();
-        renderBlockedSites();
+        btnTamperGuard.className = `pill-toggle ${tamperGuardState ? "on" : "off"}`;
+        renderAppsList(); renderBlockedSites();
       });
 
-      lostUnsub = onSnapshot(doc(db, "devices", deviceId, "control", "lostMode"), (snap) => {
+      // Lost Mode
+      unsubs.lost = onSnapshot(doc(db, "devices", deviceId, "control", "lostMode"), (snap) => {
         const d = snap.data() || {};
         const active = Boolean(d.active);
-        lostModeBadge.textContent = active ? "ACTIVE ON PHONE" : "INACTIVE";
-        lostModeBadge.style.color = active ? "#f87171" : "var(--muted)";
+        lostModeBadge.textContent = active ? "ACTIVE ON DEVICE" : "INACTIVE";
+        lostModeBadge.style.color = active ? "#fda4af" : "var(--sub)";
         if (d.message && !lostMsgInput.value) lostMsgInput.value = d.message;
         if (d.phone && !lostPhoneInput.value) lostPhoneInput.value = d.phone;
       });
 
+      // Web History
       const wq = query(collection(db, "devices", deviceId, "browserHistory"), orderBy("timestamp", "desc"), limit(40));
-      webUnsub = onSnapshot(wq, (snap) => {
-        if (snap.empty) { webHistoryList.textContent = "No browser visits logged yet."; return; }
+      unsubs.web = onSnapshot(wq, (snap) => {
+        if (snap.empty) { webHistoryList.innerHTML = '<div class="empty-state">No browser visits logged yet.</div>'; return; }
         webHistoryList.innerHTML = snap.docs.map((d) => {
           const w = d.data();
-          const blockedTag = w.blocked ? '<span class="badge-red">BLOCKED</span>' : "";
-          return `
-            <div class="notif-card">
-              <div class="notif-head"><span>${escapeHtml(w.browser || "Browser")} · ${escapeHtml(w.domain || "")} ${blockedTag}</span><span class="mono">${formatSyncTime(w.timestamp)}</span></div>
-              <div class="notif-text mono">${escapeHtml(w.url || "")}</div>
-            </div>
-          `;
+          const tag = w.blocked ? '<span class="badge-red">BLOCKED</span>' : "";
+          return `<div class="log-card"><div class="log-head"><span>${escapeHtml(w.browser || "Browser")} · ${escapeHtml(w.domain || "")}${tag}</span><span class="mono">${formatSyncTime(w.timestamp)}</span></div><div class="row-sub mono">${escapeHtml(w.url || "")}</div></div>`;
         }).join("");
       });
 
-      usageUnsub = onSnapshot(doc(db, "devices", deviceId, "telemetry", "usage"), (snap) => {
+      // Usage
+      unsubs.usage = onSnapshot(doc(db, "devices", deviceId, "telemetry", "usage"), (snap) => {
         const data = snap.data();
-        if (!data?.apps?.length) { usageSummary.textContent = "Total Screen Time: --"; usageList.textContent = "Grant App Usage access and tap SYNC NOW."; return; }
+        if (!data?.apps?.length) { usageSummary.textContent = "Total Screen Time: --"; usageList.innerHTML = '<div class="empty-state">Grant App Usage access and click Sync Now.</div>'; return; }
         usageSummary.textContent = `Total Screen Time: ${Math.floor(data.totalMinutes / 60)}h ${data.totalMinutes % 60}m · Updated ${formatSyncTime(data.updatedAt)}`;
         const maxMin = Math.max(...data.apps.map((a) => a.minutes), 1);
         usageList.innerHTML = data.apps.map((a) => `
           <div class="usage-item">
-            <div class="usage-top"><strong>${escapeHtml(a.appName)}</strong><span class="mono" style="color:var(--cyan);">${a.minutes} min</span></div>
-            <div class="usage-bar-bg"><div class="usage-bar-fill" style="width:${Math.max(4, (a.minutes / maxMin) * 100)}%"></div></div>
+            <div class="usage-top"><strong>${escapeHtml(a.appName)}</strong><span class="mono" style="color:var(--blue-soft);">${a.minutes} min</span></div>
+            <div class="usage-bg"><div class="usage-fill" style="width:${Math.max(4, (a.minutes / maxMin) * 100)}%"></div></div>
           </div>
         `).join("");
       });
 
+      // Notifications
       const nq = query(collection(db, "devices", deviceId, "notifications"), orderBy("timestamp", "desc"), limit(30));
-      notifsUnsub = onSnapshot(nq, (snap) => {
-        if (snap.empty) { notifsList.textContent = "No mirrored notifications yet."; return; }
+      unsubs.notifs = onSnapshot(nq, (snap) => {
+        if (snap.empty) { notifsList.innerHTML = '<div class="empty-state">No notifications mirrored yet.</div>'; return; }
         notifsList.innerHTML = snap.docs.map((d) => {
           const n = d.data();
-          return `
-            <div class="notif-card">
-              <div class="notif-head"><span>${escapeHtml(n.app || "App")}</span><span class="mono">${formatSyncTime(n.timestamp)}</span></div>
-              <div class="notif-title">${escapeHtml(n.title || "")}</div>
-              <div class="notif-text">${escapeHtml(n.text || "")}</div>
-            </div>
-          `;
+          return `<div class="log-card"><div class="log-head"><span>${escapeHtml(n.app || "App")}</span><span class="mono">${formatSyncTime(n.timestamp)}</span></div><div class="row-title">${escapeHtml(n.title || "")}</div><div class="row-sub">${escapeHtml(n.text || "")}</div></div>`;
         }).join("");
       });
     }
 
-    document.getElementById("btnSyncPhotos").onclick = async () => {
-      await sendCommand("SYNC_PHOTOS");
-      showToast("Syncing recent photos from phone...");
+    // Calls Filter & Search
+    $("callFilters").querySelectorAll(".f-chip").forEach((chip) => {
+      chip.onclick = () => {
+        $("callFilters").querySelectorAll(".f-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        callFilter = chip.dataset.filter;
+        renderCallsList();
+      };
+    });
+    callSearch.oninput = renderCallsList;
+
+    function renderCallsList() {
+      if (!allCalls.length) {
+        callsList.innerHTML = '<div class="empty-state">No call history synced yet. Grant Call History permission and click Sync Calls.</div>';
+        return;
+      }
+      const term = callSearch.value.trim().toLowerCase();
+      const filtered = allCalls.filter((c) => {
+        const matchType = callFilter === "ALL" || c.type === callFilter || (callFilter === "MISSED" && c.type === "REJECTED");
+        const matchText = !term || (c.name || "").toLowerCase().includes(term) || (c.number || "").toLowerCase().includes(term);
+        return matchType && matchText;
+      });
+      if (!filtered.length) {
+        callsList.innerHTML = '<div class="empty-state">No matching calls found.</div>';
+        return;
+      }
+      callsList.innerHTML = filtered.map((c) => `
+        <div class="card-row">
+          <div>
+            <div class="row-title">${escapeHtml(c.name || "Unsaved")} <span class="mono" style="color:var(--blue-soft);font-size:12px;margin-left:6px;">${escapeHtml(c.number || "")}</span></div>
+            <div class="row-sub mono">${formatSyncTime(c.timestamp)} · Duration: ${formatDuration(c.duration)}</div>
+          </div>
+          <span class="call-badge call-${escapeHtml(c.type || "OTHER")}">${escapeHtml(c.type || "OTHER")}</span>
+        </div>
+      `).join("");
+    }
+
+    $("btnSyncPhotos").onclick = async () => { await sendCommand("SYNC_PHOTOS"); showToast("Syncing photos from phone..."); };
+    $("btnSyncCalls").onclick = async () => { await sendCommand("SYNC_CALLS"); showToast("Syncing call history..."); };
+
+    // Parental Tabs & Rules
+    const pTabs = {
+      apps: [$("tabApps"), $("appsPane")],
+      web: [$("tabWeb"), $("webPane")],
+      usage: [$("tabUsage"), $("usagePane")],
+      notifs: [$("tabNotifs"), $("notifsPane")]
     };
-    document.getElementById("btnSyncCalls").onclick = async () => {
-      await sendCommand("SYNC_CALLS");
-      showToast("Syncing call history from phone...");
-    };
+    function openParentalTab(key) {
+      Object.entries(pTabs).forEach(([k, [btn, pane]]) => {
+        btn.classList.toggle("active", k === key);
+        pane.classList.toggle("hidden", k !== key);
+      });
+    }
+    Object.keys(pTabs).forEach((k) => { pTabs[k][0].onclick = () => openParentalTab(k); });
 
     async function saveRules() {
       if (!selectedDeviceId) return;
@@ -1124,19 +1258,18 @@
       });
     }
 
-    btnBlockAll.onclick = async () => { blockAllState = !blockAllState; await saveRules(); showToast(blockAllState ? "All apps locked" : "Downtime lock off"); };
-    btnTamperGuard.onclick = async () => { tamperGuardState = !tamperGuardState; await saveRules(); showToast(tamperGuardState ? "Settings & Uninstall Guard ON" : "Settings Guard OFF"); };
+    btnBlockAll.onclick = async () => { blockAllState = !blockAllState; await saveRules(); showToast(blockAllState ? "All apps locked" : "Downtime off"); };
+    btnTamperGuard.onclick = async () => { tamperGuardState = !tamperGuardState; await saveRules(); showToast(tamperGuardState ? "Tamper Guard enabled" : "Tamper Guard off"); };
 
     function cleanDomain(raw) { return raw.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].split("?")[0]; }
-    document.getElementById("btnAddBlockedSite").onclick = async () => {
-      const inp = document.getElementById("siteBlockInput");
-      const dom = cleanDomain(inp.value);
+    $("btnAddBlockedSite").onclick = async () => {
+      const inp = $("siteBlockInput"), dom = cleanDomain(inp.value);
       if (!dom || !dom.includes(".")) return showToast("Enter a valid domain like youtube.com", true);
       blockedSitesSet.add(dom); inp.value = ""; await saveRules(); showToast(`Blocked ${dom}`);
     };
     function renderBlockedSites() {
       blockedSitesChips.innerHTML = "";
-      if (blockedSitesSet.size === 0) { blockedSitesChips.innerHTML = '<span style="font-size:11px;color:var(--muted);">No websites blocked yet.</span>'; return; }
+      if (!blockedSitesSet.size) { blockedSitesChips.innerHTML = '<span style="font-size:12px;color:var(--muted);">No websites blocked.</span>'; return; }
       blockedSitesSet.forEach((site) => {
         const chip = document.createElement("span");
         chip.className = "site-chip mono";
@@ -1145,26 +1278,32 @@
         blockedSitesChips.appendChild(chip);
       });
     }
-    document.getElementById("btnClearWebLog").onclick = async () => {
+    $("btnClearWebLog").onclick = async () => {
       if (!selectedDeviceId) return;
       const snap = await getDocs(collection(db, "devices", selectedDeviceId, "browserHistory"));
       const batch = writeBatch(db); snap.forEach((d) => batch.delete(d.ref)); await batch.commit();
       showToast("Browser history cleared");
     };
+    $("btnClearNotifs").onclick = async () => {
+      if (!selectedDeviceId) return;
+      const snap = await getDocs(collection(db, "devices", selectedDeviceId, "notifications"));
+      const batch = writeBatch(db); snap.forEach((d) => batch.delete(d.ref)); await batch.commit();
+      showToast("Notifications cleared");
+    };
 
     appSearch.oninput = renderAppsList;
     function renderAppsList() {
-      if (!installedApps.length) { appsList.textContent = "Tap SYNC NOW on the map to load installed apps."; return; }
+      if (!installedApps.length) { appsList.innerHTML = '<div class="empty-state">Click Sync Now on the map to load installed apps.</div>'; return; }
       const term = appSearch.value.trim().toLowerCase();
       const filtered = installedApps.filter((a) => a.appName.toLowerCase().includes(term) || a.packageName.toLowerCase().includes(term));
       appsList.innerHTML = "";
       filtered.forEach((a) => {
         const isBlocked = blockedSet.has(a.packageName);
         const row = document.createElement("div");
-        row.className = "app-row";
-        row.innerHTML = `<div><div class="app-name">${escapeHtml(a.appName)}</div><div class="app-pkg mono">${escapeHtml(a.packageName)}</div></div>`;
+        row.className = "card-row";
+        row.innerHTML = `<div><div class="row-title">${escapeHtml(a.appName)}</div><div class="row-sub mono">${escapeHtml(a.packageName)}</div></div>`;
         const btn = document.createElement("button");
-        btn.className = `toggle-pill ${isBlocked ? "blocked" : "allowed"}`;
+        btn.className = `pill-toggle ${isBlocked ? "on" : "off"}`;
         btn.textContent = isBlocked ? "BLOCKED" : "ALLOW";
         btn.onclick = async () => { if (blockedSet.has(a.packageName)) blockedSet.delete(a.packageName); else blockedSet.add(a.packageName); await saveRules(); };
         row.appendChild(btn);
@@ -1172,79 +1311,48 @@
       });
     }
 
-    // Tabs
-    const tabs = {
-      photos: [document.getElementById("tabPhotos"), document.getElementById("photosPane")],
-      calls: [document.getElementById("tabCalls"), document.getElementById("callsPane")],
-      apps: [document.getElementById("tabApps"), document.getElementById("appsPane")],
-      web: [document.getElementById("tabWeb"), document.getElementById("webPane")],
-      usage: [document.getElementById("tabUsage"), document.getElementById("usagePane")],
-      notifs: [document.getElementById("tabNotifs"), document.getElementById("notifsPane")],
-      security: [document.getElementById("tabSecurity"), document.getElementById("securityPane")]
-    };
-    function openMonitorTab(key) {
-      if (!selectedDeviceId) return showToast("Pair a device first", true);
-      Object.entries(tabs).forEach(([k, [btn, pane]]) => {
-        btn.classList.toggle("active", k === key);
-        pane.classList.toggle("hidden", k !== key);
-      });
-      monitorModal.classList.remove("hidden");
-    }
-    document.getElementById("btnPhotosCalls").onclick = () => openMonitorTab("photos");
-    document.getElementById("btnSecurity").onclick = () => openMonitorTab("security");
-    Object.keys(tabs).forEach((k) => { tabs[k][0].onclick = () => openMonitorTab(k); });
-    document.getElementById("btnCloseMonitor").onclick = () => monitorModal.classList.add("hidden");
-
-    document.getElementById("btnClearNotifs").onclick = async () => {
-      if (!selectedDeviceId) return;
-      const snap = await getDocs(collection(db, "devices", selectedDeviceId, "notifications"));
-      const batch = writeBatch(db); snap.forEach((d) => batch.delete(d.ref)); await batch.commit();
-      showToast("Notifications cleared");
-    };
-
-    // Security Controls
-    document.getElementById("btnLockNow").onclick = async () => { await sendCommand("LOCK_NOW"); showToast("Remote Lock sent to phone"); };
-    document.getElementById("btnEnableLost").onclick = async () => {
+    // Security Actions
+    $("btnLockNow").onclick = async () => { await sendCommand("LOCK_NOW"); showToast("Remote Lock sent"); };
+    $("btnEnableLost").onclick = async () => {
       if (!selectedDeviceId) return;
       const message = lostMsgInput.value.trim() || "This device is locked by Garudspy. Please contact the owner immediately.";
       const phone = lostPhoneInput.value.trim();
       await setDoc(doc(db, "devices", selectedDeviceId, "control", "lostMode"), { active: true, message, phone, updatedAt: Date.now() });
       await sendCommand("ENABLE_LOST_MODE", { message, phone });
-      showToast("Lost Mode activated on phone");
+      showToast("Lost Mode activated");
     };
-    document.getElementById("btnDisableLost").onclick = async () => {
+    $("btnDisableLost").onclick = async () => {
       if (!selectedDeviceId) return;
       await setDoc(doc(db, "devices", selectedDeviceId, "control", "lostMode"), { active: false, updatedAt: Date.now() }, { merge: true });
       await sendCommand("DISABLE_LOST_MODE");
       showToast("Lost Mode disabled");
     };
-    document.getElementById("btnSetPin").onclick = async () => {
+    $("btnSetPin").onclick = async () => {
       if (!selectedDeviceId) return;
-      const pin = document.getElementById("parentPinInput").value.trim();
+      const pin = $("parentPinInput").value.trim();
       if (!/^\d{4}$/.test(pin)) return showToast("Enter exactly 4 digits", true);
       await setDoc(doc(db, "devices", selectedDeviceId), { parentPin: pin }, { merge: true });
-      document.getElementById("parentPinInput").value = "";
-      showToast("Parent PIN locked on phone");
+      $("parentPinInput").value = ""; showToast("Parent PIN set");
     };
-    document.getElementById("btnClearPin").onclick = async () => {
+    $("btnClearPin").onclick = async () => {
       if (!selectedDeviceId) return;
       await setDoc(doc(db, "devices", selectedDeviceId), { parentPin: "" }, { merge: true });
       showToast("Parent PIN removed");
     };
-    document.getElementById("btnSetGeo").onclick = async () => {
+    $("btnSetGeo").onclick = async () => {
       const dev = devicesMap.get(selectedDeviceId);
       if (!dev?.location?.lat) return showToast("Wait for GPS coordinates first", true);
-      const radius = Math.max(50, Number(document.getElementById("geoRadiusInput").value) || 250);
+      const radius = Math.max(50, Number($("geoRadiusInput").value) || 250);
       await setDoc(doc(db, "devices", selectedDeviceId), { safeZone: { lat: dev.location.lat, lng: dev.location.lng, radius } }, { merge: true });
       showToast(`Safe Zone set (${radius}m)`);
     };
-    document.getElementById("btnClearGeo").onclick = async () => {
+    $("btnClearGeo").onclick = async () => {
       if (!selectedDeviceId) return;
       await setDoc(doc(db, "devices", selectedDeviceId), { safeZone: null }, { merge: true });
       showToast("Safe Zone cleared");
     };
-    document.getElementById("btnSiren").onclick = async () => { await sendCommand("RING_SIREN"); showToast("Loud siren triggered"); };
-    document.getElementById("btnStopSiren").onclick = async () => { await sendCommand("STOP_SIREN"); showToast("Siren stopped"); };
+    $("btnSiren").onclick = async () => { await sendCommand("RING_SIREN"); showToast("Siren triggered"); };
+    $("btnStopSiren").onclick = async () => { await sendCommand("STOP_SIREN"); showToast("Siren stopped"); };
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -1252,11 +1360,11 @@
 
     // WebRTC Camera & Listen
     async function requestStream(type, facing = "back") {
-      if (!selectedDeviceId) return showToast("Pair and select a device first", true);
+      if (!requireDevice()) return;
       await stopStream(false);
       isAudioOnly = type === "START_AUDIO";
       streamTitle.textContent = isAudioOnly ? "One-Way Ambient Listen" : `Live Camera (${facing})`;
-      streamState.textContent = "REQUESTING...";
+      streamState.textContent = "REQUESTING";
       remoteVideo.classList.toggle("hidden", isAudioOnly);
       audioStage.classList.toggle("hidden", !isAudioOnly);
       btnSnap.classList.toggle("hidden", isAudioOnly);
@@ -1271,7 +1379,7 @@
         if (data?.error) { streamState.textContent = data.error; return; }
         if (!data?.offer || !data.sessionId || data.sessionId === activeSessionId) return;
         activeSessionId = data.sessionId;
-        streamState.textContent = "CONNECTING P2P...";
+        streamState.textContent = "CONNECTING";
 
         pc = new RTCPeerConnection({
           iceServers: [
@@ -1296,7 +1404,7 @@
         pc.oniceconnectionstatechange = () => {
           if (!pc) return;
           const st = pc.iceConnectionState;
-          streamState.textContent = (st === "failed" || st === "disconnected") && extraIceServers.length === 0 ? "BLOCKED BY NAT · ADD TURN" : st.toUpperCase();
+          streamState.textContent = (st === "failed" || st === "disconnected") && !extraIceServers.length ? "NAT BLOCKED" : st.toUpperCase();
         };
         pc.onicecandidate = (event) => {
           if (event.candidate) {
@@ -1325,7 +1433,7 @@
 
     async function stopStream(notifyPhone = true) {
       if (recorder && recorder.state !== "inactive") recorder.stop();
-      btnRecord.textContent = "● Record";
+      btnRecord.textContent = "Record";
       if (sessionUnsub) { sessionUnsub(); sessionUnsub = null; }
       if (iceUnsub) { iceUnsub(); iceUnsub = null; }
       if (pc) { pc.close(); pc = null; }
@@ -1334,10 +1442,10 @@
       if (notifyPhone && selectedDeviceId) await sendCommand("STOP_STREAM").catch(() => {});
     }
 
-    document.getElementById("btnListen").onclick = () => requestStream("START_AUDIO");
-    document.getElementById("btnBackCam").onclick = () => requestStream("START_CAMERA", "back");
-    document.getElementById("btnFrontCam").onclick = () => requestStream("START_CAMERA", "front");
-    document.getElementById("btnCloseStream").onclick = () => stopStream(true);
+    $("btnListen").onclick = () => requestStream("START_AUDIO");
+    $("btnBackCam").onclick = () => requestStream("START_CAMERA", "back");
+    $("btnFrontCam").onclick = () => requestStream("START_CAMERA", "front");
+    $("btnCloseStream").onclick = () => stopStream(true);
 
     btnMute.onclick = () => {
       const el = isAudioOnly ? remoteAudio : remoteVideo;
@@ -1346,7 +1454,7 @@
     btnRecord.onclick = () => {
       const stream = isAudioOnly ? remoteAudio.srcObject : remoteVideo.srcObject;
       if (!stream) return;
-      if (recorder && recorder.state === "recording") { recorder.stop(); btnRecord.textContent = "● Record"; return; }
+      if (recorder && recorder.state === "recording") { recorder.stop(); btnRecord.textContent = "Record"; return; }
       recordedChunks = [];
       recorder = new MediaRecorder(stream);
       recorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
@@ -1354,9 +1462,9 @@
         const blob = new Blob(recordedChunks, { type: isAudioOnly ? "audio/webm" : "video/webm" });
         const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
         a.download = `garudspy-${isAudioOnly ? "audio" : "video"}-${Date.now()}.webm`; a.click();
-        btnRecord.textContent = "● Record";
+        btnRecord.textContent = "Record";
       };
-      recorder.start(); btnRecord.textContent = "■ Stop Rec";
+      recorder.start(); btnRecord.textContent = "Stop Rec";
     };
     btnSnap.onclick = () => {
       if (!remoteVideo.videoWidth) return;
