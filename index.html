@@ -31,6 +31,16 @@
     .hidden { display: none !important; }
     .mono { font-family: 'JetBrains Mono', monospace; }
 
+    /* Toast */
+    #toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      z-index: 3000; background: rgba(15, 23, 42, 0.96); color: var(--text);
+      border: 1px solid var(--cyan); border-radius: 12px; padding: 10px 16px;
+      font-size: 12px; font-weight: 700; box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      max-width: 90vw; text-align: center;
+    }
+    #toast.err { border-color: var(--red); color: #fca5a5; }
+
     /* Auth View */
     #authView {
       height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px;
@@ -128,20 +138,27 @@
     /* Bottom Telemetry Card */
     .bottom-hud {
       position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
-      width: min(94vw, 460px); z-index: 1000; display: flex; flex-direction: column; gap: 8px;
+      width: min(94vw, 465px); z-index: 1000; display: flex; flex-direction: column; gap: 8px;
     }
     .telemetry-card {
       background: var(--glass-strong); backdrop-filter: blur(18px);
       border: 1px solid var(--border); border-radius: 22px; padding: 15px;
       box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
     }
-    .coord-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 11px; }
+    .coord-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-bottom: 11px; }
     .coord-box {
       background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.14);
       border-radius: 14px; padding: 10px 12px;
     }
     .coord-label { font-size: 10px; letter-spacing: 1.2px; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
-    .coord-val { font-size: 16px; font-weight: 700; color: var(--cyan); }
+    .coord-val { font-size: 15px; font-weight: 700; color: var(--cyan); }
+    .gmaps-btn {
+      background: rgba(34, 211, 238, 0.12); border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--cyan); border-radius: 14px; padding: 0 12px; cursor: pointer;
+      font-weight: 800; font-size: 11px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 2px;
+    }
+    .gmaps-btn:hover { background: rgba(34, 211, 238, 0.22); }
 
     .sync-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -188,7 +205,7 @@
     .modal-body { padding: 16px; max-height: 72vh; overflow-y: auto; }
     .code-box {
       font-size: 38px; font-weight: 800; letter-spacing: 8px; color: var(--cyan); text-align: center;
-      background: #070b14; border: 1px dashed var(--cyan); border-radius: 14px; padding: 16px; margin: 16px 0;
+      background: #070b14; border: 1px dashed var(--cyan); border-radius: 14px; padding: 16px; margin: 14px 0;
     }
 
     /* Screen Watch & Video */
@@ -254,6 +271,8 @@
 </head>
 <body>
 
+  <div id="toast" class="hidden mono"></div>
+
   <!-- Login / Register -->
   <section id="authView">
     <div class="auth-card">
@@ -307,12 +326,16 @@
             <div class="coord-label">LONGITUDE</div>
             <div id="lngVal" class="coord-val mono">--.------</div>
           </div>
+          <button id="btnOpenMaps" class="gmaps-btn mono" title="Open live location in Google Maps">
+            <span style="font-size:15px;">↗</span>
+            <span>MAPS</span>
+          </button>
         </div>
 
         <div class="sync-row">
           <div class="sync-meta mono">
             <div>SYNCED [DP]: <strong id="syncTime">Waiting...</strong></div>
-            <div id="netMeta" style="margin-top:2px;">NET: -- · SW: -- · ACC: --m</div>
+            <div id="netMeta" style="margin-top:2px;">NET: -- · SW: -- · TURN: --</div>
           </div>
           <button id="btnSyncNow" class="btn-sync">SYNC NOW</button>
         </div>
@@ -338,9 +361,13 @@
         <button id="btnClosePairX" class="icon-btn" style="width:30px;height:30px;font-size:13px;">✕</button>
       </div>
       <div class="modal-body" style="text-align:center;">
-        <p style="color:var(--muted);font-size:13px;">Enter this 6-digit pairing code in the <strong>PATS Guard</strong> app.</p>
+        <p style="color:var(--muted);font-size:13px;">Enter this 6-digit code in <strong>PATS Guard</strong> on the phone.</p>
         <div id="pairCodeText" class="code-box mono">------</div>
-        <button id="btnClosePair" class="btn btn-glass" style="width:100%;">Done</button>
+        <div id="pairModalStatus" class="mono" style="font-size:11px;color:var(--cyan);margin-bottom:14px;">Waiting for device...</div>
+        <div style="display:flex;gap:8px;">
+          <button id="btnCopyPair" class="btn btn-cyan" style="flex:1;">Copy Code</button>
+          <button id="btnClosePair" class="btn btn-glass" style="flex:1;">Close</button>
+        </div>
       </div>
     </div>
   </div>
@@ -431,6 +458,18 @@
         <div id="safetyPane" class="hidden">
           <div class="app-row" style="flex-direction:column;align-items:stretch;gap:10px;">
             <div>
+              <div class="app-name">App Tamper PIN (4-Digit Lock)</div>
+              <div id="pinStatusInfo" class="app-pkg">Unlocked — child can tap Pause Protection.</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <input id="parentPinInput" class="input mono" type="password" maxlength="4" placeholder="4-digit PIN" style="margin:0;flex:1;letter-spacing:4px;" />
+              <button id="btnSetPin" class="btn btn-cyan">Set PIN</button>
+              <button id="btnClearPin" class="btn btn-glass">Clear</button>
+            </div>
+          </div>
+
+          <div class="app-row" style="flex-direction:column;align-items:stretch;gap:10px;margin-top:10px;">
+            <div>
               <div class="app-name">Safe Zone (Geofence)</div>
               <div id="geoStatusInfo" class="app-pkg">No Safe Zone set.</div>
             </div>
@@ -470,6 +509,17 @@
 
     const BACKEND_URL = "https://pats-m1at.onrender.com";
 
+    // Toast helper
+    let toastTimer = null;
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = isErr ? "mono err" : "mono";
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3800);
+    }
+
     // UI Refs
     const authView = document.getElementById("authView");
     const dashView = document.getElementById("dashView");
@@ -490,6 +540,7 @@
 
     const pairModal = document.getElementById("pairModal");
     const pairCodeText = document.getElementById("pairCodeText");
+    const pairModalStatus = document.getElementById("pairModalStatus");
     const screenWatchModal = document.getElementById("screenWatchModal");
     const swStatusText = document.getElementById("swStatusText");
     const screenWatchImg = document.getElementById("screenWatchImg");
@@ -513,6 +564,7 @@
     const usageList = document.getElementById("usageList");
     const notifsList = document.getElementById("notifsList");
     const geoStatusInfo = document.getElementById("geoStatusInfo");
+    const pinStatusInfo = document.getElementById("pinStatusInfo");
 
     // Fetch Firebase & TURN config from Render
     let firebaseConfig;
@@ -522,7 +574,9 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       firebaseConfig = await res.json();
       if (Array.isArray(firebaseConfig.iceServers)) extraIceServers = firebaseConfig.iceServers;
-      if (!firebaseConfig.apiKey) throw new Error("Missing Firebase config on Render");
+      if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
+        throw new Error("Missing apiKey or projectId from Render /api/config");
+      }
       authError.textContent = "";
       btnLogin.disabled = false;
       btnSignup.disabled = false;
@@ -540,6 +594,7 @@
     let devicesMap = new Map();
     let selectedDeviceId = "";
     let devicesUnsub = null, usageUnsub = null, notifsUnsub = null, appsUnsub = null, rulesUnsub = null;
+    let pairWatchUnsub = null;
     let installedApps = [];
     let blockedSet = new Set();
     let blockAllState = false;
@@ -548,7 +603,7 @@
     let swFrameUnsub = null;
     let swHeartbeatTimer = null;
 
-    // Map & Geofence (No API-key layers)
+    // Map & Geofence (Free Satellite + Street layers)
     let map, marker, accuracyCircle, trailLine, currentLayer, geoCircle;
     let trailCoords = [];
     let layerIndex = 0;
@@ -584,6 +639,7 @@
       } else {
         stopScreenWatch(false);
         stopStream(false);
+        closePairModal();
         cleanupDeviceSubListeners();
         if (devicesUnsub) devicesUnsub();
         dashView.classList.add("hidden");
@@ -603,6 +659,7 @@
       layerIndex = (layerIndex + 1) % mapLayers.length;
       map.removeLayer(currentLayer);
       currentLayer = L.tileLayer(mapLayers[layerIndex].url, { maxZoom: 19 }).addTo(map);
+      showToast(`Map layer: ${mapLayers[layerIndex].name}`);
     };
 
     function formatSyncTime(ts) {
@@ -631,7 +688,6 @@
         const list = [];
         snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
 
-        // Sort online devices first, then most recently active
         list.sort((a, b) => {
           const ao = isDeviceOnline(a) ? 1 : 0;
           const bo = isDeviceOnline(b) ? 1 : 0;
@@ -666,6 +722,8 @@
         deviceSelect.value = selectedDeviceId;
         if (selectedDeviceId !== prevId) bindParentalListeners(selectedDeviceId);
         updateDeviceUI();
+      }, (err) => {
+        showToast(`Firestore read error: ${err.message}`, true);
       });
     }
 
@@ -690,13 +748,20 @@
       const dev = devicesMap.get(selectedDeviceId);
       const label = `${dev?.deviceName || "Device"} (${selectedDeviceId.slice(-4)})`;
       if (!confirm(`Remove ${label} from your dashboard?`)) return;
-      await deleteDoc(doc(db, "devices", selectedDeviceId));
-      selectedDeviceId = "";
-      clearMapOverlays();
+      try {
+        await deleteDoc(doc(db, "devices", selectedDeviceId));
+        selectedDeviceId = "";
+        clearMapOverlays();
+        showToast("Device removed");
+      } catch (e) {
+        showToast(`Delete failed: ${e.message}`, true);
+      }
     };
 
     function updateDeviceUI(forcePan = false) {
       const dev = devicesMap.get(selectedDeviceId);
+      const turnStatus = extraIceServers.length > 0 ? "ON" : "OFF";
+
       if (!dev) {
         statusDot.className = "dot";
         statusLabel.textContent = "STANDBY : NO_NODE";
@@ -704,7 +769,7 @@
         latVal.textContent = "--.------";
         lngVal.textContent = "--.------";
         syncTime.textContent = "Waiting...";
-        netMeta.textContent = "NET: -- · SW: -- · ACC: --m";
+        netMeta.textContent = `NET: -- · SW: -- · TURN: ${turnStatus}`;
         geoAlertPill.classList.add("hidden");
         return;
       }
@@ -718,7 +783,11 @@
       syncTime.textContent = formatSyncTime(dev.lastSeen);
 
       const swState = dev.accessibilityReady || dev.screenWatchReady ? "READY" : "OFF";
-      netMeta.textContent = `NET: ${dev.networkType || "UNKNOWN"} · SW: ${swState} · ACC: ${Math.round(dev.location?.accuracy || 0)}m`;
+      netMeta.textContent = `NET: ${dev.networkType || "UNKNOWN"} · SW: ${swState} · TURN: ${turnStatus}`;
+
+      pinStatusInfo.textContent = dev.parentPin && String(dev.parentPin).length === 4
+        ? "PIN lock ACTIVE — Pause Protection & Re-pair require PIN."
+        : "Unlocked — child can tap Pause Protection.";
 
       if (geoCircle) { map.removeLayer(geoCircle); geoCircle = null; }
       if (dev.safeZone?.lat && dev.safeZone?.lng && map) {
@@ -772,13 +841,25 @@
     document.getElementById("btnCenter").onclick = () => {
       const dev = devicesMap.get(selectedDeviceId);
       if (dev?.location?.lat) map.setView([dev.location.lat, dev.location.lng], 18);
+      else showToast("Waiting for GPS coordinates");
+    };
+
+    document.getElementById("btnOpenMaps").onclick = () => {
+      const dev = devicesMap.get(selectedDeviceId);
+      if (!dev?.location?.lat) return showToast("No GPS coordinates yet", true);
+      window.open(`https://www.google.com/maps?q=${dev.location.lat},${dev.location.lng}`, "_blank");
     };
 
     document.getElementById("btnSyncNow").onclick = async () => {
-      if (!selectedDeviceId) return alert("Pair a device first.");
+      if (!selectedDeviceId) return showToast("Pair a device first", true);
       const btn = document.getElementById("btnSyncNow");
       btn.textContent = "SYNCING...";
-      await sendCommand("SYNC_NOW");
+      try {
+        await sendCommand("SYNC_NOW");
+        showToast("Sync command sent");
+      } catch (e) {
+        showToast(`Sync failed: ${e.message}`, true);
+      }
       setTimeout(() => (btn.textContent = "SYNC NOW"), 1500);
     };
 
@@ -789,21 +870,56 @@
       });
     }
 
-    // Pairing
+    // Pairing (Error-safe + auto-closes when phone claims code)
+    function closePairModal() {
+      if (pairWatchUnsub) { pairWatchUnsub(); pairWatchUnsub = null; }
+      pairModal.classList.add("hidden");
+    }
+
     document.getElementById("btnOpenPair").onclick = async () => {
-      if (!currentUser) return;
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
-      await setDoc(doc(db, "pairingCodes", code), { parentUid: currentUser.uid, createdAt: Date.now() });
-      pairCodeText.textContent = code;
+      if (!currentUser) return showToast("Log in first", true);
+      pairCodeText.textContent = "......";
+      pairModalStatus.textContent = "Generating code...";
       pairModal.classList.remove("hidden");
+
+      try {
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const codeRef = doc(db, "pairingCodes", code);
+        await setDoc(codeRef, { parentUid: currentUser.uid, createdAt: Date.now() });
+        pairCodeText.textContent = code;
+        pairModalStatus.textContent = "Waiting for phone to enter code...";
+
+        if (pairWatchUnsub) pairWatchUnsub();
+        let seenExists = false;
+        pairWatchUnsub = onSnapshot(codeRef, (snap) => {
+          if (snap.exists()) {
+            seenExists = true;
+          } else if (seenExists) {
+            closePairModal();
+            showToast("Phone paired successfully!");
+          }
+        });
+      } catch (err) {
+        pairCodeText.textContent = "ERROR";
+        pairModalStatus.textContent = err.message;
+        showToast(`Pair failed: ${err.message}`, true);
+      }
     };
-    const closePair = () => pairModal.classList.add("hidden");
-    document.getElementById("btnClosePair").onclick = closePair;
-    document.getElementById("btnClosePairX").onclick = closePair;
+
+    document.getElementById("btnCopyPair").onclick = async () => {
+      const code = pairCodeText.textContent.trim();
+      if (!/^\d{6}$/.test(code)) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast(`Copied code ${code}`);
+      } catch (_) {}
+    };
+    document.getElementById("btnClosePair").onclick = closePairModal;
+    document.getElementById("btnClosePairX").onclick = closePairModal;
 
     // Always-On Screen Watch
     async function startScreenWatch() {
-      if (!selectedDeviceId) return alert("Pair a device first.");
+      if (!selectedDeviceId) return showToast("Pair a device first", true);
       stopScreenWatch(false);
       screenWatchImg.classList.add("hidden");
       screenWatchMsg.classList.remove("hidden");
@@ -943,6 +1059,7 @@
     btnBlockAll.onclick = async () => {
       blockAllState = !blockAllState;
       await saveRules();
+      showToast(blockAllState ? "All apps locked" : "Downtime lock turned off");
     };
 
     appSearch.oninput = renderAppsList;
@@ -988,7 +1105,7 @@
       safety: [document.getElementById("tabSafety"), document.getElementById("safetyPane")]
     };
     function openMonitorTab(key) {
-      if (!selectedDeviceId) return alert("Pair a device first.");
+      if (!selectedDeviceId) return showToast("Pair a device first", true);
       Object.entries(tabs).forEach(([k, [btn, pane]]) => {
         btn.classList.toggle("active", k === key);
         pane.classList.toggle("hidden", k !== key);
@@ -1006,23 +1123,46 @@
       const batch = writeBatch(db);
       snap.forEach((d) => batch.delete(d.ref));
       await batch.commit();
+      showToast("Notifications cleared");
     };
 
-    // Safe Zone & Siren
+    // Parent PIN Lock, Safe Zone & Siren
+    document.getElementById("btnSetPin").onclick = async () => {
+      if (!selectedDeviceId) return;
+      const pin = document.getElementById("parentPinInput").value.trim();
+      if (!/^\d{4}$/.test(pin)) return showToast("Enter exactly 4 digits for the PIN", true);
+      await setDoc(doc(db, "devices", selectedDeviceId), { parentPin: pin }, { merge: true });
+      document.getElementById("parentPinInput").value = "";
+      showToast("Parent PIN locked on phone");
+    };
+    document.getElementById("btnClearPin").onclick = async () => {
+      if (!selectedDeviceId) return;
+      await setDoc(doc(db, "devices", selectedDeviceId), { parentPin: "" }, { merge: true });
+      showToast("Parent PIN removed");
+    };
+
     document.getElementById("btnSetGeo").onclick = async () => {
       const dev = devicesMap.get(selectedDeviceId);
-      if (!dev?.location?.lat) return alert("Wait for GPS coordinates first.");
+      if (!dev?.location?.lat) return showToast("Wait for GPS coordinates first", true);
       const radius = Math.max(50, Number(document.getElementById("geoRadiusInput").value) || 250);
       await setDoc(doc(db, "devices", selectedDeviceId), {
         safeZone: { lat: dev.location.lat, lng: dev.location.lng, radius }
       }, { merge: true });
+      showToast(`Safe Zone set (${radius}m)`);
     };
     document.getElementById("btnClearGeo").onclick = async () => {
       if (!selectedDeviceId) return;
       await setDoc(doc(db, "devices", selectedDeviceId), { safeZone: null }, { merge: true });
+      showToast("Safe Zone cleared");
     };
-    document.getElementById("btnSiren").onclick = () => sendCommand("RING_SIREN");
-    document.getElementById("btnStopSiren").onclick = () => sendCommand("STOP_SIREN");
+    document.getElementById("btnSiren").onclick = async () => {
+      await sendCommand("RING_SIREN");
+      showToast("Loud siren triggered");
+    };
+    document.getElementById("btnStopSiren").onclick = async () => {
+      await sendCommand("STOP_SIREN");
+      showToast("Siren stopped");
+    };
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, (m) => ({
@@ -1032,7 +1172,7 @@
 
     // WebRTC (Camera & One-Way Audio)
     async function requestStream(type, facing = "back") {
-      if (!selectedDeviceId) return alert("Pair and select a device first.");
+      if (!selectedDeviceId) return showToast("Pair and select a device first", true);
       await stopStream(false);
 
       isAudioOnly = type === "START_AUDIO";
